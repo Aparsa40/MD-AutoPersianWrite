@@ -10,6 +10,13 @@ interface WorkspaceToolbarProps {
   selectedCount: number;
   canPaste: boolean;
   clipboardLabel?: string;
+  /** Kept optional for backward compatibility with the Explorer call site. */
+  onCreateFile?: () => void;
+  onCreateFolder?: () => void;
+  onInsertFile?: () => void;
+  onInsertFolder?: () => void;
+  onSave?: () => void;
+  onDelete?: () => void;
   onPaste: () => void;
   onRefresh: () => void;
   onNavigateUp?: () => void;
