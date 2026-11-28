@@ -28,7 +28,8 @@ describe('countLinesTo', () => {
   });
 
   it('counts newline characters up to the cursor position', () => {
-    expect(countLinesTo('line1\nline2\nline3', 12)).toBe(2);
+    expect(countLinesTo('line1\nline2', 6)).toBe(2);
+    expect(countLinesTo('line1\nline2\nline3', 12)).toBe(3);
     expect(countLinesTo('a\nb\nc', 4)).toBe(3);
   });
 
