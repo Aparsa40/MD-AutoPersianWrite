@@ -14,7 +14,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ editorRef }) => {
   const localRef = useRef<HTMLTextAreaElement>(null);
   const textareaRef = editorRef ?? localRef;
 
-  const { markdown, setMarkdown, setTextareaRef } = useEditorStore();
+  const { setMarkdown, setTextareaRef } = useEditorStore();
   const { fontSize, fontFamily } = useThemeStore();
 
   useEffect(() => {
@@ -62,9 +62,12 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ editorRef }) => {
     if (!convertedMarkdown.trim()) return;
     event.preventDefault();
     const textarea = event.currentTarget;
+    // Read the authoritative value from the DOM element; the store snapshot
+    // may be stale if a session restore or cloud update changed it.
+    const currentMarkdown = textarea.value;
     const start = textarea.selectionStart;
     const end = textarea.selectionEnd;
-    const nextMarkdown = `${markdown.slice(0, start)}${convertedMarkdown}${markdown.slice(end)}`;
+    const nextMarkdown = `${currentMarkdown.slice(0, start)}${convertedMarkdown}${currentMarkdown.slice(end)}`;
     setMarkdown(nextMarkdown);
     requestAnimationFrame(() => {
       textarea.focus();
