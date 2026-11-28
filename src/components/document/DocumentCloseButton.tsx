@@ -1,19 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import { useEditorStore } from '../../store/useEditorStore';
 import { useDocumentSessionStore } from '../../store/useDocumentSessionStore';
+import { pickSaveTarget, persistDocumentSession } from '../../services/document/documentPersist';
 import { writeTextFile } from '../../lib/workspace/localWorkspaceFiles';
-
-type FileSystemSavePickerWindow = Window & {
-  showSaveFilePicker?: (options?: {
-    suggestedName?: string;
-    startIn?: FileSystemDirectoryHandle;
-  }) => Promise<FileSystemFileHandle>;
-};
-
-const getSaveFilePicker = () => {
-  const picker = (window as FileSystemSavePickerWindow).showSaveFilePicker;
-  return typeof picker === 'function' ? picker.bind(window) : null;
-};
 
 export const DocumentCloseButton: React.FC = () => {
   const markdown = useEditorStore((state) => state.markdown);
@@ -36,31 +25,31 @@ export const DocumentCloseButton: React.FC = () => {
       setIsSaving(true);
       try {
         if (activeSession.fileHandle) {
-          await writeTextFile(activeSession.fileHandle, markdown);
+          await persistDocumentSession({ markdown, fileHandle: activeSession.fileHandle });
           markPersisted(activeSession.fileHandle);
         } else {
-          const picker = getSaveFilePicker();
-          if (!picker) {
-            window.alert('مرورگر فعلی از پنجره ذخیره فایل پشتیبانی نمی‌کند.');
-            return;
-          }
-
-          const handle = await picker({
+          const target = await pickSaveTarget({
             suggestedName: fileName?.trim() || 'document.md',
             startIn: activeSession.workspaceDirectory ?? undefined,
           });
-          await writeTextFile(handle, markdown);
-          markPersisted(handle);
-          useEditorStore.setState({ isDirty: false, fileName: handle.name });
+
+          if (target.status === 'unsupported') {
+            // The alert was already shown by the shared helper.
+            return;
+          }
+
+          if (target.status === 'picked') {
+            await writeTextFile(target.handle, markdown);
+            markPersisted(target.handle);
+            useEditorStore.setState({ isDirty: false, fileName: target.handle.name });
+          }
+          // target.status === 'canceled': canceling the Windows Save dialog
+          // means discard the unsaved changes and continue the Close action
+          // requested by the user.
         }
       } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          // Canceling the Windows Save dialog means discard the unsaved changes
-          // and continue the Close action requested by the user.
-        } else {
-          window.alert(error instanceof Error ? error.message : 'ذخیره فایل انجام نشد.');
-          return;
-        }
+        window.alert(error instanceof Error ? error.message : 'ذخیره فایل انجام نشد.');
+        return;
       } finally {
         setIsSaving(false);
       }
