@@ -9,6 +9,20 @@ export const getScrollRatio = (element: ScrollElement): number =>
 export const getScrollTopForRatio = (element: ScrollElement, ratio: number): number =>
   ratio * Math.max(element.scrollHeight - element.clientHeight, 0);
 
+/**
+ * Counts the 1-based line number of the character at 'index' without
+ * allocating an array of all lines. The previous split('\n').length
+ * approach was O(n) in memory on every scroll event for large documents.
+ */
+export const countLinesTo = (text: string, index: number): number => {
+  const end = Math.min(Math.max(index, 0), text.length);
+  let lines = 1;
+  for (let i = 0; i < end; i += 1) {
+    if (text.charCodeAt(i) === 10) lines += 1;
+  }
+  return lines;
+};
+
 const getLineHeight = (editor: HTMLTextAreaElement): number => {
   const computed = window.getComputedStyle(editor);
 
@@ -24,7 +38,7 @@ const getLineHeight = (editor: HTMLTextAreaElement): number => {
 };
 
 const getEditorLine = (editor: HTMLTextAreaElement): number =>
-  editor.value.slice(0, editor.selectionStart).split('\n').length;
+  countLinesTo(editor.value, editor.selectionStart);
 
 const getPreviewLineElements = (preview: HTMLDivElement): Array<{ line: number; top: number }> => {
   const previewRect = preview.getBoundingClientRect();
@@ -39,7 +53,7 @@ const getPreviewLineElements = (preview: HTMLDivElement): Array<{ line: number; 
 };
 
 const getPreviewTopForLine = (preview: HTMLDivElement, line: number): number => {
-  const target = preview.querySelector<HTMLElement>(`[data-source-line="${line}"]`);
+  const target = preview.querySelector<HTMLElement>('[data-source-line="' + line + '"]');
 
   if (target) {
     return Math.max(target.offsetTop - preview.clientHeight * 0.18, 0);
@@ -174,6 +188,10 @@ export function useScrollSync(activeSessionId: string | null) {
 
     editor.addEventListener('scroll', syncEditorToPreview);
 
+    // The preview-to-editor direction requires the preview scroll listener;
+    // previously it was only removed in cleanup but never registered.
+    preview.addEventListener('scroll', syncPreviewToEditor);
+
     editor.addEventListener('click', syncCursorToPreview);
 
     editor.addEventListener('keyup', syncCursorToPreview);
@@ -193,13 +211,13 @@ export function useScrollSync(activeSessionId: string | null) {
     return () => {
       editor.removeEventListener('scroll', syncEditorToPreview);
 
+      preview.removeEventListener('scroll', syncPreviewToEditor);
+
       editor.removeEventListener('keyup', syncCursorToPreview);
 
       editor.removeEventListener('select', syncCursorToPreview);
 
       editor.removeEventListener('mouseup', syncCursorToPreview);
-
-      preview.removeEventListener('scroll', syncPreviewToEditor);
 
       editor.removeEventListener('click', syncCursorToPreview);
 
