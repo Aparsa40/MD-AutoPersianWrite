@@ -2,8 +2,7 @@ import React, { useState } from 'react';
 import { useEditorStore } from '../../store/useEditorStore';
 import { useDocumentSessionStore } from '../../store/useDocumentSessionStore';
 import { getWorkspaceProvider } from '../../lib/workspace/providerRegistry';
-
-type SavePickerWindow = Window & { showSaveFilePicker?: (options?: { suggestedName?: string; types?: Array<{ description?: string; accept: Record<string, string[]> }> }) => Promise<FileSystemFileHandle> };
+import { isAbortError, persistDocumentSession, pickSaveTarget } from '../../services/document/documentPersist';
 
 interface WorkspaceToolbarProps {
   workspaceName: string;
@@ -23,48 +22,40 @@ interface WorkspaceToolbarProps {
   onClearSelection: () => void;
 }
 
-const savePickerWindow = () => window as SavePickerWindow;
-const ensureMarkdownExtension = (name: string) => /\.[^./\\]+$/.test(name) ? name : `${name}.md`;
+const ensureMarkdownExtension = (name: string) => /\.[^./\\]+$/.test(name) ? name : name + '.md';
 
 export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({ workspaceName, currentPath, selectedCount, canPaste, clipboardLabel, onPaste, onRefresh, onNavigateUp, onClearSelection }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const markdown = useEditorStore((state) => state.markdown);
   const fileName = useEditorStore((state) => state.fileName);
   const activeSession = useDocumentSessionStore((state) => state.sessions.find((session) => session.id === state.activeSessionId));
-  const createSession = useDocumentSessionStore((state) => state.createSession);
   const markPersisted = useDocumentSessionStore((state) => state.markPersisted);
   const updateSession = useDocumentSessionStore((state) => state.updateSession);
 
   const saveAs = async () => {
-    const picker = savePickerWindow();
     const suggestedName = ensureMarkdownExtension(fileName || 'document');
-    if (!picker.showSaveFilePicker) { window.alert('مرورگر فعلی از پنجره انتخاب محل ذخیره پشتیبانی نمی‌کند.'); return; }
+    const target = await pickSaveTarget({ suggestedName, types: [{ description: 'Markdown document', accept: { 'text/markdown': ['.md', '.markdown'] } }] });
+    if (target.status !== 'picked') return;
     try {
-      const handle = await picker.showSaveFilePicker({ suggestedName, types: [{ description: 'Markdown document', accept: { 'text/markdown': ['.md', '.markdown'] } }] });
-      const writable = await handle.createWritable();
+      const writable = await target.handle.createWritable();
       await writable.write(markdown);
       await writable.close();
-      markPersisted(handle);
-      if (activeSession) updateSession(activeSession.id, { fileHandle: handle, fileName: handle.name, isDirty: false, isWorkspaceFile: true, isNewWorkspaceFile: false });
+      markPersisted(target.handle);
+      if (activeSession) updateSession(activeSession.id, { fileHandle: target.handle, fileName: target.handle.name, isDirty: false, isWorkspaceFile: true, isNewWorkspaceFile: false });
     } catch (cause) {
-      if (!(cause instanceof DOMException && cause.name === 'AbortError')) window.alert(cause instanceof Error ? cause.message : 'ذخیره با نام انجام نشد.');
+      if (!isAbortError(cause)) window.alert(cause instanceof Error ? cause.message : 'ذخیره با نام انجام نشد.');
     }
   };
 
   const saveCurrent = async () => {
     try {
-      if (activeSession?.workspaceFile) {
-        const provider = getWorkspaceProvider(activeSession.workspaceFile.providerId);
-        if (!provider) throw new Error('Provider فضای کاری پیدا نشد.');
-        await provider.writeFile(activeSession.workspaceFile.entryId, new TextEncoder().encode(markdown));
-        markPersisted(activeSession.workspaceFile);
-        return;
-      }
-
-      if (activeSession?.fileHandle) {
-        const writable = await activeSession.fileHandle.createWritable();
-        try { await writable.write(markdown); } finally { await writable.close(); }
-        markPersisted(activeSession.fileHandle);
+      if (activeSession?.workspaceFile || activeSession?.fileHandle) {
+        const persisted = await persistDocumentSession({
+          markdown,
+          workspaceFile: activeSession.workspaceFile ?? null,
+          fileHandle: activeSession.fileHandle ?? null,
+        });
+        if (persisted) markPersisted(persisted.reference);
         return;
       }
 
@@ -84,9 +75,17 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({ workspaceNam
       let index = 2;
       while (siblings.some((entry) => entry.name === name)) name = `document-${index++}.md`;
       const entry = await provider.createFile(reference.parentId ?? null, name, new TextEncoder().encode(''));
-      createSession({ fileName: entry.name, markdown: '', isDirty: false, workspaceFile: { ...reference, entryId: entry.id, parentId: entry.parentId, name: entry.name }, isWorkspaceFile: true, isNewWorkspaceFile: true, fileHandle: null, workspaceDirectory: null });
+      createDefaultSessionForEntry(entry, reference);
       await onRefresh();
     } catch (cause) { window.alert(cause instanceof Error ? cause.message : 'ساخت فایل جدید انجام نشد.'); }
+  };
+
+  const createDefaultSessionForEntry = (
+    entry: { id: string; name: string; parentId: string | null },
+    reference: NonNullable<ReturnType<typeof useDocumentSessionStore.getState>['sessions'][number]['workspaceFile']>,
+  ) => {
+    const createSession = useDocumentSessionStore.getState().createSession;
+    createSession({ fileName: entry.name, markdown: '', isDirty: false, workspaceFile: { ...reference, entryId: entry.id, parentId: entry.parentId, name: entry.name }, isWorkspaceFile: true, isNewWorkspaceFile: true, fileHandle: null, workspaceDirectory: null });
   };
 
   const createDefaultFolder = async () => {
