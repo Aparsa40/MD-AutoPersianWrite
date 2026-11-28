@@ -14,7 +14,7 @@ export const EditorPane: React.FC<EditorPaneProps> = ({ editorRef }) => {
   const localRef = useRef<HTMLTextAreaElement>(null);
   const textareaRef = editorRef ?? localRef;
 
-  const { setMarkdown, setTextareaRef } = useEditorStore();
+  const { markdown, setMarkdown, setTextareaRef } = useEditorStore();
   const { fontSize, fontFamily } = useThemeStore();
 
   useEffect(() => {
