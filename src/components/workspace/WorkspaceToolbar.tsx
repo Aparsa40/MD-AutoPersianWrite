@@ -10,12 +10,6 @@ interface WorkspaceToolbarProps {
   selectedCount: number;
   canPaste: boolean;
   clipboardLabel?: string;
-  onCreateFile?: () => void;
-  onCreateFolder?: () => void;
-  onInsertFile?: () => void;
-  onInsertFolder?: () => void;
-  onSave?: () => void;
-  onDelete?: () => void;
   onPaste: () => void;
   onRefresh: () => void;
   onNavigateUp?: () => void;
@@ -29,6 +23,7 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({ workspaceNam
   const markdown = useEditorStore((state) => state.markdown);
   const fileName = useEditorStore((state) => state.fileName);
   const activeSession = useDocumentSessionStore((state) => state.sessions.find((session) => session.id === state.activeSessionId));
+  const createSession = useDocumentSessionStore((state) => state.createSession);
   const markPersisted = useDocumentSessionStore((state) => state.markPersisted);
   const updateSession = useDocumentSessionStore((state) => state.updateSession);
 
@@ -75,17 +70,9 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({ workspaceNam
       let index = 2;
       while (siblings.some((entry) => entry.name === name)) name = `document-${index++}.md`;
       const entry = await provider.createFile(reference.parentId ?? null, name, new TextEncoder().encode(''));
-      createDefaultSessionForEntry(entry, reference);
+      createSession({ fileName: entry.name, markdown: '', isDirty: false, workspaceFile: { ...reference, entryId: entry.id, parentId: entry.parentId, name: entry.name }, isWorkspaceFile: true, isNewWorkspaceFile: true, fileHandle: null, workspaceDirectory: null });
       await onRefresh();
     } catch (cause) { window.alert(cause instanceof Error ? cause.message : 'ساخت فایل جدید انجام نشد.'); }
-  };
-
-  const createDefaultSessionForEntry = (
-    entry: { id: string; name: string; parentId: string | null },
-    reference: NonNullable<ReturnType<typeof useDocumentSessionStore.getState>['sessions'][number]['workspaceFile']>,
-  ) => {
-    const createSession = useDocumentSessionStore.getState().createSession;
-    createSession({ fileName: entry.name, markdown: '', isDirty: false, workspaceFile: { ...reference, entryId: entry.id, parentId: entry.parentId, name: entry.name }, isWorkspaceFile: true, isNewWorkspaceFile: true, fileHandle: null, workspaceDirectory: null });
   };
 
   const createDefaultFolder = async () => {
