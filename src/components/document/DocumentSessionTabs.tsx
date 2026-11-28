@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useEditorStore } from '../../store/useEditorStore';
 import { useDocumentSessionStore, type DocumentSession } from '../../store/useDocumentSessionStore';
 import { persistDocumentSession } from '../../services/document/documentPersist';
+import type { WorkspaceFileReference } from '../../types/workspaceFileReference';
 
 export const DocumentSessionTabs: React.FC = () => {
   const sessions = useDocumentSessionStore((state) => state.sessions);
@@ -36,11 +37,12 @@ export const DocumentSessionTabs: React.FC = () => {
           closeSession(session.id);
           return;
         }
-        updateSession(current.id, {
-          ...(persisted.kind === 'workspace' ? { workspaceFile: persisted.reference, fileHandle: null, isWorkspaceFile: true } : { fileHandle: persisted.reference, isWorkspaceFile: true, workspaceFile: null }),
-          isDirty: false,
-          isNewWorkspaceFile: false,
-        });
+        if (persisted.kind === 'workspace') {
+          // A 'workspace' result always carries a WorkspaceFileReference.
+          updateSession(current.id, { workspaceFile: persisted.reference as WorkspaceFileReference, fileHandle: null, isWorkspaceFile: true, isDirty: false, isNewWorkspaceFile: false });
+        } else {
+          updateSession(current.id, { fileHandle: persisted.reference as FileSystemFileHandle, isWorkspaceFile: true, workspaceFile: null, isDirty: false, isNewWorkspaceFile: false });
+        }
         if (current.id === activeSessionId) {
           useEditorStore.setState({ isDirty: false });
         }
