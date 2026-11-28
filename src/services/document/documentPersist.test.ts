@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { persistDocumentSession, isAbortError, pickSaveTarget } from './documentPersist';
 import { registerWorkspaceProvider, unregisterWorkspaceProvider } from '../../lib/workspace/providerRegistry';
-import type { WorkspaceProvider } from '../../types/workspaceProvider';
+import type { WorkspaceProvider, WorkspaceEntry } from '../../types/workspaceProvider';
 import type { WorkspaceFileReference } from '../../types/workspaceFileReference';
 
 const reference: WorkspaceFileReference = {
@@ -12,17 +12,17 @@ const reference: WorkspaceFileReference = {
   name: 'doc.md',
 };
 
-const createFakeProvider = (writeFile: ReturnType<typeof vi.fn>): WorkspaceProvider => ({
+const createFakeProvider = (writeFile: (id: string, content: Uint8Array) => Promise<void>): WorkspaceProvider => ({
   type: 'local',
-  list: vi.fn(async () => []),
-  readFile: vi.fn(async () => new Uint8Array()),
+  list: async (): Promise<WorkspaceEntry[]> => [],
+  readFile: async (): Promise<Uint8Array> => new Uint8Array(),
   writeFile,
-  createFile: vi.fn(async () => ({ id: 'x', name: 'x.md', type: 'file', parentId: null })),
-  createFolder: vi.fn(async () => ({ id: 'x', name: 'x', type: 'folder', parentId: null })),
-  copy: vi.fn(async () => ({ id: 'x', name: 'x', type: 'file', parentId: null })),
-  move: vi.fn(async () => ({ id: 'x', name: 'x', type: 'file', parentId: null })),
-  rename: vi.fn(async () => undefined),
-  delete: vi.fn(async () => undefined),
+  createFile: async (_parentId: string | null, name: string): Promise<WorkspaceEntry> => ({ id: 'x', name, type: 'file', parentId: null }),
+  createFolder: async (_parentId: string | null, name: string): Promise<WorkspaceEntry> => ({ id: 'x', name, type: 'folder', parentId: null }),
+  copy: async (_id: string, targetParentId: string | null): Promise<WorkspaceEntry> => ({ id: 'x', name: 'x', type: 'file', parentId: targetParentId }),
+  move: async (_id: string, targetParentId: string | null): Promise<WorkspaceEntry> => ({ id: 'x', name: 'x', type: 'file', parentId: targetParentId }),
+  rename: async (): Promise<void> => undefined,
+  delete: async (): Promise<void> => undefined,
 });
 
 describe('isAbortError', () => {
@@ -43,7 +43,7 @@ describe('persistDocumentSession', () => {
   });
 
   it('writes through the workspace provider and returns the workspace reference', async () => {
-    const writeFile = vi.fn(async () => undefined);
+    const writeFile = vi.fn(async (_id: string, _content: Uint8Array) => undefined);
     registerWorkspaceProvider('test-provider', createFakeProvider(writeFile));
 
     const result = await persistDocumentSession({ markdown: '# hello', workspaceFile: reference });
