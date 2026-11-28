@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -9,7 +9,7 @@ import rehypePrism from 'rehype-prism-plus';
 import { useEditorStore } from '../../store/useEditorStore';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useDebounce } from '../../hooks/useDebounce';
-import { slugifyHeading } from '../../lib/markdown/toc';
+import { slugifyHeading, extractMarkdownHeadings } from '../../lib/markdown/toc';
 import { MermaidBlock } from '../../lib/mermaid/MermaidBlock';
 import { isMermaidDiagram } from '../../lib/mermaid/mermaid';
 import { rehypeProtectMermaid } from '../../lib/markdown/rehypeMermaid';
@@ -22,15 +22,49 @@ import { resolveWorkspaceVideo } from '../../services/video/videoResolver';
 
 import 'katex/dist/katex.min.css';
 
+interface PreviewPaneProps {
+  previewRef?: React.RefObject<HTMLDivElement>;
+}
+
+type MarkdownNode = {
+  position?: { start?: { line?: number } };
+  properties?: Record<string, unknown>;
+};
+
+type HeadingTag = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+const getSourceLine = (node?: MarkdownNode): number | undefined => {
+  const line = node?.position?.start?.line;
+  return typeof line === 'number' && line > 0 ? line : undefined;
+};
+
+const isSafeTextColor = (value: unknown): value is string =>
+  typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
+
+/**
+ * Single heading renderer for h1..h6. Keeps identical markup and classes to
+ * the previous six duplicated blocks while removing the duplication itself.
+ */
+const createHeadingRenderer =
+  (getHeadingId: (text: string) => string, Tag: HeadingTag, className: string) =>
+  ({ children, node }: { children?: React.ReactNode; node?: MarkdownNode }) => {
+    const text = React.Children.toArray(children).join('');
+    return (
+      <Tag
+        id={getHeadingId(text)}
+        data-preview-heading="true"
+        data-source-line={getSourceLine(node)}
+        dir="auto"
+        className={className}
+      >
+        {children}
+      </Tag>
+    );
+  };
+
 const MarkdownVideo: React.FC<{
   src?: string;
-  node?: {
-    position?: {
-      start?: {
-        line?: number;
-      };
-    };
-  };
+  node?: MarkdownNode;
 }> = ({ src, node }) => {
   const [videoSrc, setVideoSrc] = React.useState<string | null>(null);
 
@@ -86,7 +120,17 @@ const MarkdownImage = ({ src, alt, node }: { src?: string; alt?: string; node?: 
   React.useEffect(() => {
     if (!src) return;
 
-    resolveWorkspaceImage(src).then(setImageSrc);
+    // Guard against setState after unmount or a rapid src change, mirroring
+    // the cancellation pattern used by MarkdownVideo.
+    let cancelled = false;
+
+    resolveWorkspaceImage(src).then((resolved) => {
+      if (!cancelled) setImageSrc(resolved);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [src]);
 
   const sourceLine = getSourceLine(node);
@@ -105,29 +149,12 @@ const MarkdownImage = ({ src, alt, node }: { src?: string; alt?: string; node?: 
   );
 };
 
-interface PreviewPaneProps {
-  previewRef?: React.RefObject<HTMLDivElement>;
-}
-
-type MarkdownNode = {
-  position?: { start?: { line?: number } };
-  properties?: Record<string, unknown>;
-};
 type TextColorSpanProps = ComponentPropsWithoutRef<'span'> & { 'data-text-color'?: string };
-
-const getSourceLine = (node?: MarkdownNode): number | undefined => {
-  const line = node?.position?.start?.line;
-  return typeof line === 'number' && line > 0 ? line : undefined;
-};
-
-const isSafeTextColor = (value: unknown): value is string =>
-  typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
 
 export const PreviewPane: React.FC<PreviewPaneProps> = ({ previewRef }) => {
   const markdown = useEditorStore((state) => state.markdown);
   const debouncedMarkdown = useDebounce(markdown, 150);
   const { fontSize, fontFamily } = useThemeStore();
-  const headingSlugCounts = useRef(new Map<string, number>());
   const customRemarkPlugins = PluginManager.getRemarkPlugins();
   const customRehypePlugins = PluginManager.getRehypePlugins();
   const remarkPlugins = useMemo(
@@ -145,12 +172,21 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ previewRef }) => {
     [customRehypePlugins],
   );
 
-  headingSlugCounts.current.clear();
+  // Slug assignment is a pure function of the debounced markdown, computed
+  // with useMemo. No store or ref is mutated during render, so React
+  // StrictMode double-rendering and fast typing cannot desynchronize IDs.
+  const headingSlugMap = useMemo(() => {
+    const map = new Map<string, string>();
+    extractMarkdownHeadings(debouncedMarkdown).forEach((heading) => {
+      map.set(heading.text, heading.slug);
+    });
+    return map;
+  }, [debouncedMarkdown]);
+
   const getHeadingId = (text: string): string => {
-    const baseSlug = slugifyHeading(text) || `section-${headingSlugCounts.current.size + 1}`;
-    const count = headingSlugCounts.current.get(baseSlug) ?? 0;
-    headingSlugCounts.current.set(baseSlug, count + 1);
-    return count === 0 ? baseSlug : `${baseSlug}-${count + 1}`;
+    const mapped = headingSlugMap.get(text);
+    if (mapped) return mapped;
+    return slugifyHeading(text) || ('section-' + (headingSlugMap.size + 1));
   };
 
   return (
@@ -159,7 +195,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ previewRef }) => {
       <div
         ref={previewRef}
         className="h-full w-full overflow-y-auto bg-bg p-6 custom-scrollbar prose dark:prose-invert max-w-none preview-markdown"
-        style={{ fontSize: `${fontSize}px`, fontFamily }}
+        style={{ fontSize: fontSize + 'px', fontFamily }}
       >
         <ReactMarkdown
           remarkPlugins={remarkPlugins as PluggableList}
@@ -210,90 +246,12 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ previewRef }) => {
                 </p>
               );
             },
-            h1({ children, node }) {
-              const text = React.Children.toArray(children).join('');
-              return (
-                <h1
-                  id={getHeadingId(text)}
-                  data-preview-heading="true"
-                  data-source-line={getSourceLine(node as MarkdownNode)}
-                  dir="auto"
-                  className="my-5 text-3xl font-extrabold tracking-tight"
-                >
-                  {children}
-                </h1>
-              );
-            },
-            h2({ children, node }) {
-              const text = React.Children.toArray(children).join('');
-              return (
-                <h2
-                  id={getHeadingId(text)}
-                  data-preview-heading="true"
-                  data-source-line={getSourceLine(node as MarkdownNode)}
-                  dir="auto"
-                  className="my-4 text-2xl font-bold tracking-tight"
-                >
-                  {children}
-                </h2>
-              );
-            },
-            h3({ children, node }) {
-              const text = React.Children.toArray(children).join('');
-              return (
-                <h3
-                  id={getHeadingId(text)}
-                  data-preview-heading="true"
-                  data-source-line={getSourceLine(node as MarkdownNode)}
-                  dir="auto"
-                  className="my-3 text-xl font-bold"
-                >
-                  {children}
-                </h3>
-              );
-            },
-            h4({ children, node }) {
-              const text = React.Children.toArray(children).join('');
-              return (
-                <h4
-                  id={getHeadingId(text)}
-                  data-preview-heading="true"
-                  data-source-line={getSourceLine(node as MarkdownNode)}
-                  dir="auto"
-                  className="my-3 text-lg font-semibold"
-                >
-                  {children}
-                </h4>
-              );
-            },
-            h5({ children, node }) {
-              const text = React.Children.toArray(children).join('');
-              return (
-                <h5
-                  id={getHeadingId(text)}
-                  data-preview-heading="true"
-                  data-source-line={getSourceLine(node as MarkdownNode)}
-                  dir="auto"
-                  className="my-2 text-base font-semibold"
-                >
-                  {children}
-                </h5>
-              );
-            },
-            h6({ children, node }) {
-              const text = React.Children.toArray(children).join('');
-              return (
-                <h6
-                  id={getHeadingId(text)}
-                  data-preview-heading="true"
-                  data-source-line={getSourceLine(node as MarkdownNode)}
-                  dir="auto"
-                  className="my-2 text-sm font-semibold uppercase tracking-wide"
-                >
-                  {children}
-                </h6>
-              );
-            },
+            h1: createHeadingRenderer(getHeadingId, 'h1', 'my-5 text-3xl font-extrabold tracking-tight'),
+            h2: createHeadingRenderer(getHeadingId, 'h2', 'my-4 text-2xl font-bold tracking-tight'),
+            h3: createHeadingRenderer(getHeadingId, 'h3', 'my-3 text-xl font-bold'),
+            h4: createHeadingRenderer(getHeadingId, 'h4', 'my-3 text-lg font-semibold'),
+            h5: createHeadingRenderer(getHeadingId, 'h5', 'my-2 text-base font-semibold'),
+            h6: createHeadingRenderer(getHeadingId, 'h6', 'my-2 text-sm font-semibold uppercase tracking-wide'),
             hr({ node }) {
               return (
                 <hr
@@ -308,7 +266,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ previewRef }) => {
                 <ul
                   dir="auto"
                   data-source-line={getSourceLine(node as MarkdownNode)}
-                  className={`${isTaskList ? 'list-none' : 'list-disc'} my-2 space-y-1 ps-6 pe-0`}
+                  className={isTaskList ? 'list-none my-2 space-y-1 ps-6 pe-0' : 'list-disc my-2 space-y-1 ps-6 pe-0'}
                   {...props}
                 >
                   {children}
@@ -333,7 +291,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ previewRef }) => {
                 <li
                   dir="auto"
                   data-source-line={getSourceLine(node as MarkdownNode)}
-                  className={`${isTaskItem ? 'list-none' : ''} my-1`}
+                  className={isTaskItem ? 'list-none my-1' : 'my-1'}
                   {...props}
                 >
                   {children}
@@ -350,7 +308,7 @@ export const PreviewPane: React.FC<PreviewPaneProps> = ({ previewRef }) => {
                     dir="auto"
                     data-source-line={getSourceLine(node as MarkdownNode)}
                     data-callout-type={calloutType}
-                    className={`markdown-callout markdown-callout-${calloutType}`}
+                    className={'markdown-callout markdown-callout-' + calloutType}
                   >
                     {children}
                   </blockquote>
