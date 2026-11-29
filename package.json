@@ -1,9 +1,10 @@
 {
+  "$schema": "./.vscode/package.schema.json",
   "name": "md-autopersianwrite",
   "description": "Persian Markdown Editor",
   "author": "Aparsa40",
   "private": true,
-  "version": "2.7.1",
+  "version": "2.7.2",
   "main": "electron/main.mjs",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -49,47 +50,41 @@
     "typescript": "5.5.4",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
-
   },
-
+  "overrides": {
+    "katex": ">=0.18.2",
+    "minimatch": ">=11.0.1"
+  },
   "build": {
-  "appId": "com.autopersianwrite.app",
-  "productName": "MD-AutoPersianWrite",
-
-  "icon": "build/icon.ico",
-
-  "files": [
-    "dist/**/*",
-    "electron/**/*",
-    "package.json"
+    "appId": "com.autopersianwrite.app",
+    "productName": "MD-AutoPersianWrite",
+    "icon": "build/icon.ico",
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
     ],
-
-  "win": {
-    "target": [
-      {
-        "target": "nsis",
-        "arch": [
-          "x64"
-        ]
-      }
-    ]
-  },
-
-  "nsis": {
-  "oneClick": false,
-  "perMachine": false,
-  "allowToChangeInstallationDirectory": true,
-
-  "createDesktopShortcut": true,
-  "createStartMenuShortcut": true,
-
-  "shortcutName": "MD-AutoPersianWrite",
-
-  "installerLanguages": [
-    "en_US"
-   ],
-
-  "allowElevation": true
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MD-AutoPersianWrite",
+      "installerLanguages": [
+        "en_US"
+      ],
+      "allowElevation": true
     }
   }
 }

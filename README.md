@@ -1,4 +1,4 @@
-MD-AutoPersianWrite V2.7.1
+MD-AutoPersianWrite V2.7.2
 
 ویرایشگر مدرن، ماژولار و راست‌چین (RTL) Markdown با پشتیبانی از متن ترکیبی فارسی/انگلیسی، KaTeX، Mermaid، Syntax Highlighting، Live Preview، PWA و Workspace محلی/ابری.
 
@@ -6,7 +6,7 @@ MD-AutoPersianWrite V2.7.1
 
 MD-AutoPersianWrite یک ویرایشگر Markdown برای ایجاد و مدیریت اسناد فارسی و انگلیسی است که با تمرکز بر تجربه کاربری RTL، رندر دقیق Markdown، مدیریت Workspace و معماری قابل توسعه ساخته شده است.
 
-نسخه 2.7.1 یک Patch Release است که پس از نسخه 2.7.0 منتشر شده و شامل اصلاحات پایداری، بهبود هماهنگی Scroll بین Editor و Preview و رفع مشکلات تجربه کاربری در اسناد طولانی است.
+نسخه 2.7.2 یک Patch Release امنیتی است که با به‌روزرسانی وابستگی‌ها و رفع هشدارهای امنیتی گزارش‌شده منتشر می‌شود. اصلاحات کاربردی نسخه 2.7.1 نیز حفظ شده‌اند.
 
 🚀 قابلیت‌های اصلی
 ✍️ Editor و Markdown
@@ -86,16 +86,14 @@ Graphite
 تنظیم Font Family.
 تنظیم اندازه و رنگ متن.
 رابط کاربری سازگار با اسناد فارسی و انگلیسی.
-🔧 تغییرات نسخه 2.7.1
-Fixed
-Editor & Preview Scroll Synchronization
-رفع مشکل هماهنگ نبودن Scroll بین Editor و Preview.
-بهبود رفتار Split View در اسناد طولانی.
-بهبود مدیریت viewport هنگام پیمایش.
-افزایش پایداری تعامل Editor و Preview.
-Improved
-بهبود تجربه کار با اسناد Markdown طولانی.
-اصلاح Metadata نسخه Release.
+🔧 تغییرات نسخه 2.7.2
+Security
+- رفع ۲۶ هشدار امنیتی Dependabot با به‌روزرسانی dependency tree.
+- اعمال overrides برای وابستگی‌های غیرمستقیم `katex` و `minimatch`.
+- ثبت نسخه Patch برابر `2.7.2`؛ بدون تغییر عمدی در قابلیت‌های محصول.
+
+Inherited from 2.7.1
+- حفظ اصلاحات هماهنگی Scroll بین Editor و Preview.
 🛡️ Reliability & Security
 
 موارد زیر در نسخه‌های اخیر بررسی و بهبود یافته‌اند:
@@ -151,8 +149,9 @@ npm run build
 
 📋 مستندات
 CHANGELOG.md — تاریخچه تغییرات
-docs/RELEASE_NOTES_v2.7.0.md — Release Notes نسخه 2.7.0
+docs/RELEASE_NOTES_v2.7.2.md — Release Notes نسخه 2.7.2
 docs/RELEASE_NOTES_v2.7.1.md — Release Notes نسخه 2.7.1
+docs/RELEASE_NOTES_v2.7.0.md — Release Notes نسخه 2.7.0
 docs/WORKSPACE_ARCHITECTURE.md — معماری Workspace
 SECURITY.md — سیاست امنیتی
 CONTRIBUTING.md — راهنمای مشارکت
