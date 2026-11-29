@@ -54,7 +54,6 @@ export const CloudMenu: React.FC = () => {
     setBusyProvider(providerId);
     try {
       await disconnect(providerId);
-      if (connections[providerId]?.status === 'connected') return;
     } catch (error) {
       window.alert(error instanceof Error ? error.message : 'قطع اتصال انجام نشد.');
     } finally {

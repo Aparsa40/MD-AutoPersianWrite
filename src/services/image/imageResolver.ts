@@ -1,6 +1,16 @@
 import { useWorkspaceStore } from '../../store/useWorkspaceStore';
+import { AssetUrlCache } from '../assets/assetUrlCache';
 
-const imageUrlCache = new Map<string, string>();
+const imageUrlCache = new AssetUrlCache();
+
+// Blob URLs are workspace-scoped; when the active workspace changes the cache
+// must be invalidated and its object URLs revoked to avoid leaking memory.
+let lastWorkspaceId: string | null = null;
+
+export const clearResolvedImages = (): void => {
+  imageUrlCache.clear();
+  lastWorkspaceId = null;
+};
 
 export const resolveWorkspaceImage = async (
   src: string,
@@ -9,13 +19,22 @@ export const resolveWorkspaceImage = async (
     return src;
   }
 
-  const cached = imageUrlCache.get(src);
+  const workspace = useWorkspaceStore.getState().activeWorkspace;
+
+  if (workspace?.id !== lastWorkspaceId) {
+    imageUrlCache.clear();
+    lastWorkspaceId = workspace?.id ?? null;
+  }
+
+  const cacheKey = lastWorkspaceId
+    ? lastWorkspaceId + ':' + src
+    : 'none:' + src;
+
+  const cached = imageUrlCache.get(cacheKey);
 
   if (cached) {
     return cached;
   }
-
-  const workspace = useWorkspaceStore.getState().activeWorkspace;
 
   if (!workspace?.handle) {
     return null;
@@ -32,7 +51,7 @@ export const resolveWorkspaceImage = async (
 
     const url = URL.createObjectURL(file);
 
-    imageUrlCache.set(src, url);
+    imageUrlCache.set(cacheKey, url);
 
     return url;
   } catch {

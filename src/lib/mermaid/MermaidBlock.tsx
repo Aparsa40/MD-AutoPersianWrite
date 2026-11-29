@@ -13,7 +13,7 @@ const createMermaidId = (): string => {
 
 export const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart, sourceLine }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [error, setError] = useState(false);
+  const [isFallbackCode, setIsFallbackCode] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const theme = useThemeStore((state) => state.theme);
 
@@ -22,15 +22,19 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart, sourceLine })
     const container = containerRef.current;
 
     const renderDiagram = async (): Promise<void> => {
-      if (!container || !chart.trim()) {
-        setIsLoading(false);
+      const trimmed = chart.trim();
+      if (!trimmed) {
+        if (!cancelled) {
+          setIsFallbackCode(false);
+          setIsLoading(false);
+        }
         return;
       }
 
       try {
-        setError(false);
+        setIsFallbackCode(false);
         setIsLoading(true);
-        container.replaceChildren();
+        container?.replaceChildren();
 
         const { default: mermaid } = await import('mermaid');
         if (cancelled) return;
@@ -44,25 +48,30 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart, sourceLine })
 
         if (cancelled) return;
 
-        const { svg, bindFunctions } = await mermaid.render(createMermaidId(), chart);
+        // اعتبارسنجی سینتکس پیش از رندر تا از ایجاد SVG خطای بمب جلوگیری شود
+        await mermaid.parse(trimmed);
         if (cancelled) return;
 
-        container.innerHTML = svg;
+        const { svg, bindFunctions } = await mermaid.render(createMermaidId(), trimmed);
+        if (cancelled) return;
 
-        if (bindFunctions) {
-          try {
-            bindFunctions(container);
-          } catch (bindError) {
-            console.warn('Mermaid bindFunctions warning:', bindError);
+        if (container) {
+          container.innerHTML = svg;
+
+          if (bindFunctions) {
+            try {
+              bindFunctions(container);
+            } catch (bindError) {
+              console.warn('Mermaid bindFunctions warning:', bindError);
+            }
           }
         }
 
         setIsLoading(false);
-      } catch (err) {
+      } catch {
         if (!cancelled) {
-          console.error('Mermaid render error:', err);
-          container.replaceChildren();
-          setError(true);
+          container?.replaceChildren();
+          setIsFallbackCode(true);
           setIsLoading(false);
         }
       }
@@ -79,20 +88,21 @@ export const MermaidBlock: React.FC<MermaidBlockProps> = ({ chart, sourceLine })
   return (
     <div
       data-source-line={sourceLine}
-      className="my-4 rounded-lg border border-border/50 bg-surface/30"
+      className="my-4 overflow-hidden rounded-lg border border-border/50 bg-surface/30"
       dir="ltr"
     >
-      {error ? (
-        <div
-          className="px-4 py-3 text-sm text-red-700 dark:text-red-400"
-          dir="rtl"
-          role="alert"
-        >
-          <strong>⚠️ خطا در رندر نمودار:</strong>
-          <p className="mt-1">نحو نمودار Mermaid را بررسی کنید.</p>
-          <small className="mt-2 block opacity-70">
-            اطلاعات: {chart.substring(0, 50)}...
-          </small>
+      {isFallbackCode ? (
+        <div>
+          <div
+            className="flex items-center justify-between border-b border-border/50 bg-surface/60 px-3 py-1.5 text-xs text-text-muted"
+            dir="rtl"
+          >
+            <span>نمودار متنی / غیرمرمید (نمایش به‌صورت کد خام)</span>
+            <span className="font-mono text-[11px] opacity-75">mermaid</span>
+          </div>
+          <pre className="m-0 overflow-x-auto p-4 font-mono text-sm leading-relaxed text-text">
+            <code>{chart}</code>
+          </pre>
         </div>
       ) : (
         <>

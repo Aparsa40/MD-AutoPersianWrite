@@ -29,8 +29,13 @@ export const MainLayout: React.FC = () => {
   }, [activeSessionId, fileName, isDirty, markdown, updateActiveDraft]);
 
   useEffect(() => {
-    const resetSignature = `${fileName}\u0000${markdown}\u0000${isDirty}`;
-    if (fileName !== 'untitled.md' || markdown !== '' || isDirty || handledResetRef.current === resetSignature) return;
+    // Cheap guards run first so the signature (and any string work over the
+    // markdown payload) is only built when an empty untitled reset is even
+    // possible. Inside this branch markdown is always '', so the signature
+    // is trivially small and behavior stays identical.
+    if (fileName !== 'untitled.md' || markdown !== '' || isDirty) return;
+    const resetSignature = fileName + '\u0000' + markdown + '\u0000' + (isDirty ? '1' : '0');
+    if (handledResetRef.current === resetSignature) return;
     handledResetRef.current = resetSignature;
     const active = sessions.find((session) => session.id === activeSessionId);
     if (active && active.fileName === 'untitled.md' && active.markdown === '' && !active.isWorkspaceFile) return;

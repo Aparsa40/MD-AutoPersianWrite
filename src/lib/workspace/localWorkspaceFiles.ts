@@ -64,6 +64,16 @@ export const copyEntry = async (
 
 export const renameEntry = async (parent: FileSystemDirectoryHandle, oldName: string, newName: string): Promise<void> => {
   const source = await parent.getFileHandle(oldName).catch(() => parent.getDirectoryHandle(oldName));
-  await copyEntry(source, parent, newName.trim());
+  const targetName = newName.trim();
+
+  try {
+    await copyEntry(source, parent, targetName);
+  } catch (cause) {
+    // The copy is not atomic; a failure must not leave a half-written
+    // destination behind, otherwise data loss looks like a successful rename.
+    try { await deleteEntry(parent, targetName, true); } catch { /* keep the original failure */ }
+    throw cause;
+  }
+
   await deleteEntry(parent, oldName, true);
 };
