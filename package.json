@@ -4,7 +4,7 @@
   "description": "Persian Markdown Editor",
   "author": "Aparsa40",
   "private": true,
-  "version": "2.7.2",
+  "version": "2.8.0",
   "main": "electron/main.mjs",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
