@@ -1,4 +1,4 @@
-MD-AutoPersianWrite V2.7.2
+MD-AutoPersianWrite V2.8.0
 
 ویرایشگر مدرن، ماژولار و راست‌چین (RTL) Markdown با پشتیبانی از متن ترکیبی فارسی/انگلیسی، KaTeX، Mermaid، Syntax Highlighting، Live Preview، PWA و Workspace محلی/ابری.
 
@@ -6,7 +6,7 @@ MD-AutoPersianWrite V2.7.2
 
 MD-AutoPersianWrite یک ویرایشگر Markdown برای ایجاد و مدیریت اسناد فارسی و انگلیسی است که با تمرکز بر تجربه کاربری RTL، رندر دقیق Markdown، مدیریت Workspace و معماری قابل توسعه ساخته شده است.
 
-نسخه 2.7.2 یک Patch Release امنیتی است که با به‌روزرسانی وابستگی‌ها و رفع هشدارهای امنیتی گزارش‌شده منتشر می‌شود. اصلاحات کاربردی نسخه 2.7.1 نیز حفظ شده‌اند.
+نسخه پایدار فعلی پروژه 2.8.0 است. این نسخه قابلیت اعلان به‌روزرسانی هنگام اجرای برنامه، بهبودهای رابط Split View و اصلاحات پایداری را ارائه می‌کند و بهینه‌سازی‌های عملکردی نسخه‌های قبل را حفظ می‌کند.
 
 🚀 قابلیت‌های اصلی
 ✍️ Editor و Markdown
@@ -24,7 +24,7 @@ Outline برای پیمایش سریع Headingها.
 Paste هوشمند از HTML و Rich Text.
 Insert فایل‌های Markdown و Text.
 اعمال رنگ روی بخش انتخاب‌شده متن.
-پشتیبانی از درج تصاویر در Markdown و نمایش صحیح در Preview.
+پشتیبانی از درج تصاویر و ویدئوهای MP4 در Markdown و نمایش آن‌ها در Preview.
 🧮 Rendering Engine
 Markdown Rendering
 پشتیبانی از GitHub Flavored Markdown (GFM).
@@ -86,14 +86,24 @@ Graphite
 تنظیم Font Family.
 تنظیم اندازه و رنگ متن.
 رابط کاربری سازگار با اسناد فارسی و انگلیسی.
-🔧 تغییرات نسخه 2.7.2
-Security
-- رفع ۲۶ هشدار امنیتی Dependabot با به‌روزرسانی dependency tree.
-- اعمال overrides برای وابستگی‌های غیرمستقیم `katex` و `minimatch`.
-- ثبت نسخه Patch برابر `2.7.2`؛ بدون تغییر عمدی در قابلیت‌های محصول.
+🔧 تغییرات نسخه 2.8.0
+Update Notifications
+- بررسی آخرین GitHub Release پایدار هنگام اجرای برنامه.
+- بررسی مجدد هنگام بازگشت پنجره به حالت visible/focus و هر ۶ ساعت.
+- اعلان بومی Electron و اعلان Service Worker در PWA در صورت اعطای مجوز Notification.
+- نوار اعلان داخلی با امکان باز کردن لینک دانلود نسخه جدید و تعویق یادآوری به مدت ۲۴ ساعت.
+- جلوگیری از بررسی‌های هم‌زمان و حفظ اعلان موجود در خطاهای موقت شبکه.
 
-Inherited from 2.7.1
-- حفظ اصلاحات هماهنگی Scroll بین Editor و Preview.
+Layout & Editor
+- محاسبه نسبت Split View بر اساس ابعاد واقعی container و محدودسازی اندازه پنل‌ها.
+- بهبود مدیریت Session خالی و مسیر reset سند.
+
+Performance & Stability
+- حفظ بهینه‌سازی‌های Preview، اصلاح Scroll Sync دوطرفه، کاهش هزینه شمارش خطوط، مدیریت Blob URL رسانه‌ها با LRU و یکپارچه‌سازی `documentPersist` ادغام‌شده در PR #74.
+- حفظ قابلیت درج و نمایش ویدئوی MP4 اضافه‌شده در PR #70.
+
+Security & Maintenance
+- رفع ۲۶ هشدار امنیتی Dependabot و به‌روزرسانی وابستگی‌های غیرمستقیم در نسخه 2.7.2.
 🛡️ Reliability & Security
 
 موارد زیر در نسخه‌های اخیر بررسی و بهبود یافته‌اند:
@@ -149,9 +159,11 @@ npm run build
 
 📋 مستندات
 CHANGELOG.md — تاریخچه تغییرات
+docs/RELEASE_NOTES_v2.8.0.md — Release Notes نسخه 2.8.0
 docs/RELEASE_NOTES_v2.7.2.md — Release Notes نسخه 2.7.2
 docs/RELEASE_NOTES_v2.7.1.md — Release Notes نسخه 2.7.1
 docs/RELEASE_NOTES_v2.7.0.md — Release Notes نسخه 2.7.0
+docs/UPDATE_NOTIFICATIONS.md — معماری و محدودیت‌های اعلان به‌روزرسانی
 docs/WORKSPACE_ARCHITECTURE.md — معماری Workspace
 SECURITY.md — سیاست امنیتی
 CONTRIBUTING.md — راهنمای مشارکت
