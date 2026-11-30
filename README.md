@@ -6,7 +6,7 @@ MD-AutoPersianWrite V2.7.2
 
 MD-AutoPersianWrite یک ویرایشگر Markdown برای ایجاد و مدیریت اسناد فارسی و انگلیسی است که با تمرکز بر تجربه کاربری RTL، رندر دقیق Markdown، مدیریت Workspace و معماری قابل توسعه ساخته شده است.
 
-نسخه 2.7.2 یک Patch Release امنیتی است که با به‌روزرسانی وابستگی‌ها و رفع هشدارهای امنیتی گزارش‌شده منتشر می‌شود. اصلاحات کاربردی نسخه 2.7.1 نیز حفظ شده‌اند.
+نسخه پایدار فعلی پروژه 2.7.2 است. این نسخه علاوه بر نگهداری امنیتی وابستگی‌ها، بهبودهای پایداری و عملکرد ادغام‌شده در PR #74 را نیز در خود دارد. قابلیت اعلان به‌روزرسانی در شاخه توسعه برای انتشار بعدی 2.8.0 آماده‌سازی می‌شود.
 
 🚀 قابلیت‌های اصلی
 ✍️ Editor و Markdown
@@ -24,7 +24,7 @@ Outline برای پیمایش سریع Headingها.
 Paste هوشمند از HTML و Rich Text.
 Insert فایل‌های Markdown و Text.
 اعمال رنگ روی بخش انتخاب‌شده متن.
-پشتیبانی از درج تصاویر در Markdown و نمایش صحیح در Preview.
+پشتیبانی از درج تصاویر و ویدئوهای MP4 در Markdown و نمایش آن‌ها در Preview.
 🧮 Rendering Engine
 Markdown Rendering
 پشتیبانی از GitHub Flavored Markdown (GFM).
@@ -149,9 +149,11 @@ npm run build
 
 📋 مستندات
 CHANGELOG.md — تاریخچه تغییرات
+docs/RELEASE_NOTES_v2.8.0.md — Release Notes نسخه 2.8.0
 docs/RELEASE_NOTES_v2.7.2.md — Release Notes نسخه 2.7.2
 docs/RELEASE_NOTES_v2.7.1.md — Release Notes نسخه 2.7.1
 docs/RELEASE_NOTES_v2.7.0.md — Release Notes نسخه 2.7.0
+docs/UPDATE_NOTIFICATIONS.md — معماری و محدودیت‌های اعلان به‌روزرسانی
 docs/WORKSPACE_ARCHITECTURE.md — معماری Workspace
 SECURITY.md — سیاست امنیتی
 CONTRIBUTING.md — راهنمای مشارکت

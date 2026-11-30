@@ -9,95 +9,175 @@ import { useScrollSync } from '../../hooks/useScrollSync';
 import { useLayoutStore } from '../../store/useLayoutStore';
 import { useEditorStore } from '../../store/useEditorStore';
 import { useDocumentSessionStore } from '../../store/useDocumentSessionStore';
+import { UpdateBanner } from '../common/UpdateBanner';
 
 export const MainLayout: React.FC = () => {
   const activeSessionId = useDocumentSessionStore((state) => state.activeSessionId);
-  const { editorRef, previewRef } = useScrollSync(activeSessionId);
-  const { viewMode, orientation, splitRatio, setSplitRatio } = useLayoutStore();
   const sessions = useDocumentSessionStore((state) => state.sessions);
   const createSession = useDocumentSessionStore((state) => state.createSession);
   const updateActiveDraft = useDocumentSessionStore((state) => state.updateActiveDraft);
+
+  const { viewMode, orientation, splitRatio, setSplitRatio } = useLayoutStore();
+
   const fileName = useEditorStore((state) => state.fileName);
   const markdown = useEditorStore((state) => state.markdown);
   const isDirty = useEditorStore((state) => state.isDirty);
-  const [isResizing, setIsResizing] = useState(false);
-  const handledResetRef = useRef<string | null>(null);
 
+  const { editorRef, previewRef } = useScrollSync(activeSessionId);
+
+  const [isResizing, setIsResizing] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+  const handledResetRef = useRef(false);
+
+  // همگام‌سازی محتوای ادیتور با تب (Session) فعال
   useEffect(() => {
     if (!activeSessionId) return;
     updateActiveDraft({ markdown, fileName, isDirty });
   }, [activeSessionId, fileName, isDirty, markdown, updateActiveDraft]);
 
+  // مدیریت ایجاد تب جدید در زمان ریست شدن ادیتور به فایل خالی
   useEffect(() => {
-    // Cheap guards run first so the signature (and any string work over the
-    // markdown payload) is only built when an empty untitled reset is even
-    // possible. Inside this branch markdown is always '', so the signature
-    // is trivially small and behavior stays identical.
-    if (fileName !== 'untitled.md' || markdown !== '' || isDirty) return;
-    const resetSignature = fileName + '\u0000' + markdown + '\u0000' + (isDirty ? '1' : '0');
-    if (handledResetRef.current === resetSignature) return;
-    handledResetRef.current = resetSignature;
+    const isEmptyUntitled = fileName === 'untitled.md' && markdown === '' && !isDirty;
+    if (!isEmptyUntitled) {
+      handledResetRef.current = false;
+      return;
+    }
+
+    if (handledResetRef.current) return;
+    handledResetRef.current = true;
+
     const active = sessions.find((session) => session.id === activeSessionId);
-    if (active && active.fileName === 'untitled.md' && active.markdown === '' && !active.isWorkspaceFile) return;
-    createSession({ fileName: 'untitled.md', markdown: '', isDirty: false, workspaceFile: null, isWorkspaceFile: false, isNewWorkspaceFile: false });
+    if (active && active.fileName === 'untitled.md' && active.markdown === '' && !active.isWorkspaceFile) {
+      return;
+    }
+
+    createSession({
+      fileName: 'untitled.md',
+      markdown: '',
+      isDirty: false,
+      workspaceFile: null,
+      isWorkspaceFile: false,
+      isNewWorkspaceFile: false,
+    });
   }, [activeSessionId, createSession, fileName, isDirty, markdown, sessions]);
 
+  // به‌روزرسانی عنوان پنجره مرورگر بر اساس وضعیت ذخیره‌سازی
   useEffect(() => {
     const hasDirtySession = sessions.some((session) => session.isDirty) || isDirty;
     const baseTitle = 'MD-AutoPersianWrite';
     document.title = hasDirtySession ? `● ${fileName || 'سند'} — ${baseTitle}` : baseTitle;
+
     return () => {
       document.title = baseTitle;
     };
   }, [fileName, isDirty, sessions]);
 
-  const handleMouseMove = useCallback((event: MouseEvent) => {
-    if (!isResizing) return;
-    const ratio = orientation === 'horizontal' ? (event.clientX / window.innerWidth) * 100 : (event.clientY / window.innerHeight) * 100;
-    setSplitRatio(ratio);
-  }, [isResizing, orientation, setSplitRatio]);
+  // محاسبه دقیق نسبت پنل‌ها بر اساس کانتینر واقعی ادیتور و پیش‌نمایش
+  const handleMouseMove = useCallback(
+    (event: MouseEvent) => {
+      if (!isResizing || !splitContainerRef.current) return;
+
+      const rect = splitContainerRef.current.getBoundingClientRect();
+      let ratio: number;
+
+      if (orientation === 'horizontal') {
+        // به دلیل وجود کلاس flex-row-reverse، ادیتور در سمت راست قرار دارد
+        const relativeX = rect.right - event.clientX;
+        ratio = (relativeX / rect.width) * 100;
+      } else {
+        const relativeY = event.clientY - rect.top;
+        ratio = (relativeY / rect.height) * 100;
+      }
+
+      // محدود کردن بازه بین ۱۵٪ تا ۸۵٪ برای جلوگیری از محو شدن کامل پنل‌ها
+      const clampedRatio = Math.min(Math.max(ratio, 15), 85);
+      setSplitRatio(clampedRatio);
+    },
+    [isResizing, orientation, setSplitRatio]
+  );
 
   const handleMouseUp = useCallback(() => setIsResizing(false), []);
 
   useEffect(() => {
     if (!isResizing) return;
+
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
     document.body.style.userSelect = 'none';
+    document.body.style.cursor = orientation === 'horizontal' ? 'col-resize' : 'row-resize';
+
     return () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
       document.body.style.userSelect = '';
+      document.body.style.cursor = '';
     };
-  }, [isResizing, handleMouseMove, handleMouseUp]);
+  }, [isResizing, orientation, handleMouseMove, handleMouseUp]);
 
   const horizontal = orientation === 'horizontal';
-  const editorVisible = activeSessionId !== null && (viewMode === 'split' || viewMode === 'editor-only');
-  const previewVisible = activeSessionId !== null && (viewMode === 'split' || viewMode === 'preview-only');
+  const hasActiveSession = activeSessionId !== null;
+  const editorVisible = hasActiveSession && (viewMode === 'split' || viewMode === 'editor-only');
+  const previewVisible = hasActiveSession && (viewMode === 'split' || viewMode === 'preview-only');
+
+  const getPaneStyle = (isFirstPane: boolean): React.CSSProperties => {
+    if (viewMode !== 'split') {
+      return horizontal ? { width: '100%' } : { height: '100%' };
+    }
+    const size = isFirstPane ? `${splitRatio}%` : `${100 - splitRatio}%`;
+    return horizontal ? { width: size } : { height: size };
+  };
 
   return (
     <div dir="ltr" className="flex h-screen w-screen flex-col overflow-hidden bg-bg text-text-main">
       <TopToolbar />
+      <UpdateBanner />
+
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <TableOfContents />
+
         <main className="order-1 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <DocumentSessionTabs />
-          <div className={`flex min-h-0 min-w-0 flex-1 overflow-hidden ${horizontal ? 'flex-row-reverse' : 'flex-col'}`}>
+
+          <div
+            ref={splitContainerRef}
+            className={`flex min-h-0 min-w-0 flex-1 overflow-hidden ${
+              horizontal ? 'flex-row-reverse' : 'flex-col'
+            }`}
+          >
             {editorVisible && (
-              <section key={`editor-${activeSessionId}`} className="min-h-0 min-w-0 overflow-hidden" style={{ width: horizontal && viewMode === 'split' ? `${splitRatio}%` : horizontal ? '100%' : undefined, height: !horizontal && viewMode === 'split' ? `${splitRatio}%` : !horizontal ? '100%' : undefined }}>
+              <section
+                key={`editor-${activeSessionId}`}
+                className="min-h-0 min-w-0 overflow-hidden"
+                style={getPaneStyle(true)}
+              >
                 <EditorPane editorRef={editorRef} />
               </section>
             )}
-            {viewMode === 'split' && activeSessionId !== null && (
-              <div role="separator" aria-orientation={horizontal ? 'vertical' : 'horizontal'} aria-label="تغییر اندازه پنل‌ها" onMouseDown={() => setIsResizing(true)} className={`z-20 shrink-0 bg-border transition-colors hover:bg-primary/50 ${horizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize'}`} />
+
+            {viewMode === 'split' && hasActiveSession && (
+              <div
+                role="separator"
+                aria-orientation={horizontal ? 'vertical' : 'horizontal'}
+                aria-label="تغییر اندازه پنل‌ها"
+                onMouseDown={() => setIsResizing(true)}
+                className={`z-20 shrink-0 bg-border transition-colors hover:bg-primary/50 ${
+                  horizontal ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize'
+                }`}
+              />
             )}
+
             {previewVisible && (
-              <section key={`preview-${activeSessionId}`} className="min-h-0 min-w-0 overflow-hidden" style={{ width: horizontal && viewMode === 'split' ? `${100 - splitRatio}%` : horizontal ? '100%' : undefined, height: !horizontal && viewMode === 'split' ? `${100 - splitRatio}%` : !horizontal ? '100%' : undefined }}>
+              <section
+                key={`preview-${activeSessionId}`}
+                className="min-h-0 min-w-0 overflow-hidden"
+                style={getPaneStyle(false)}
+              >
                 <PreviewPane previewRef={previewRef} />
               </section>
             )}
           </div>
         </main>
+
         <WorkspaceManager />
       </div>
     </div>

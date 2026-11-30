@@ -4,7 +4,7 @@
 
 
 ## کارهای انجام شده
-**راه‌اندازی Zustand Store (****`src/store/useEditorStore.ts`****):**
+**راه‌اندازی Zustand Store (`src/store/useEditorStore.ts`):**
    - نگهداری state اصلی متن، نام فایل و رفرنس textarea
    - افزودن تابع `insertTextAtCursor` جهت درج تگ‌های مارک‌داون بدون بهم ریختن موقعیت نشانگر.
 2. **پیش‌نمایش زنده با `react-markdown` (`src/components/preview/PreviewPane.tsx`):**
