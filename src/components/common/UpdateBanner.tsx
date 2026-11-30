@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   checkForAppUpdate,
   markUpdateNotified,
@@ -9,6 +9,7 @@ import {
 
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const CHECK_DELAY_MS = 2500;
+const SERVICE_WORKER_UPDATE_TIMEOUT_MS = 8000;
 
 const showUpdateNotification = async (release: ReleaseInfo): Promise<boolean> => {
   const title = 'به‌روزرسانی جدید MD-AutoPersianWrite';
@@ -28,7 +29,7 @@ const showUpdateNotification = async (release: ReleaseInfo): Promise<boolean> =>
       await registration.showNotification(title, {
         body,
         tag: `md-apw-update-${release.version}`,
-        data: { url: "/" },
+        data: { url: '/' },
         icon: '/icons/icon-192.png',
       });
       return true;
@@ -40,22 +41,49 @@ const showUpdateNotification = async (release: ReleaseInfo): Promise<boolean> =>
   return false;
 };
 
+const createControllerChangeWaiter = () => {
+  let timeoutId = 0;
+  let resolveWaiter: (() => void) | undefined;
+
+  const promise = new Promise<void>((resolve) => {
+    resolveWaiter = resolve;
+  });
+
+  const finish = () => {
+    window.clearTimeout(timeoutId);
+    navigator.serviceWorker.removeEventListener('controllerchange', finish);
+    resolveWaiter?.();
+  };
+
+  navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
+  timeoutId = window.setTimeout(finish, SERVICE_WORKER_UPDATE_TIMEOUT_MS);
+
+  return { promise, cancel: finish };
+};
+
 export const UpdateBanner: React.FC = () => {
   const [updateInfo, setUpdateInfo] = useState<ReleaseInfo | null>(null);
+  const checkingRef = useRef(false);
   const currentVersion =
     typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0';
 
   const runCheck = useCallback(async () => {
-    const release = await checkForAppUpdate(currentVersion);
-    if (!release) {
-      setUpdateInfo(null);
-      return;
-    }
+    if (checkingRef.current) return;
+    checkingRef.current = true;
 
-    setUpdateInfo(release);
-    if (!wasUpdateNotified(release.version)) {
-      const shown = await showUpdateNotification(release);
-      if (shown) markUpdateNotified(release.version);
+    try {
+      const release = await checkForAppUpdate(currentVersion);
+
+      // Keep an already-visible banner during transient network/API failures.
+      if (!release) return;
+
+      setUpdateInfo(release);
+      if (!wasUpdateNotified(release.version)) {
+        const shown = await showUpdateNotification(release);
+        if (shown) markUpdateNotified(release.version);
+      }
+    } finally {
+      checkingRef.current = false;
     }
   }, [currentVersion]);
 
@@ -95,11 +123,26 @@ export const UpdateBanner: React.FC = () => {
     if ('serviceWorker' in navigator) {
       try {
         const registration = await navigator.serviceWorker.getRegistration();
-        await registration?.update();
+
+        if (registration) {
+          const controllerWaiter = createControllerChangeWaiter();
+
+          try {
+            await registration.update();
+            if (registration.installing || registration.waiting) {
+              await controllerWaiter.promise;
+            } else {
+              controllerWaiter.cancel();
+            }
+          } catch {
+            controllerWaiter.cancel();
+          }
+        }
       } catch {
         // Reload still attempts to fetch the latest deployed web application.
       }
     }
+
     window.location.reload();
   };
 
