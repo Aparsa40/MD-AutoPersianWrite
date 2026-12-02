@@ -33,6 +33,7 @@
 - نگهداری مسیر و شناسه سند بومی در Document Session.
 - هماهنگی Save و Save As در `src/components/workspace/WorkspaceToolbar.tsx` برای سند فعال هنگام استفاده از Workspace.
 - حفظ نگاشت فایل اصلی پس از Save As برای جلوگیری از اینکه Session دیگری به‌اشتباه نسخه کپی‌شده را بازنویسی کند.
+- نرمال‌سازی مسیرهای Windows با `path.win32` مستقل از سیستم‌عامل میزبان برای سازگاری تست‌های cross-platform.
 - افزودن تست برای هویت مستقل نسخه Save As، حفظ هویت در همان مسیر و جلوگیری از مقصدی که در Session دیگری باز است.
 
 ## Security and Compatibility

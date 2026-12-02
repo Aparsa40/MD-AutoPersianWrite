@@ -2,17 +2,30 @@ import path from "node:path";
 
 export const MARKDOWN_EXTENSIONS = new Set([".md", ".markdown"]);
 
-export const isMarkdownFilePath = (value) =>
+const isWindowsPath = (value) =>
   typeof value === "string" &&
-  MARKDOWN_EXTENSIONS.has(path.extname(value).toLowerCase());
+  (/^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value));
 
-export const normalizeFilePath = (value) =>
-  path.resolve(value).replace(/[\\/]+$/, "").toLowerCase();
+const pathApiFor = (value) => (isWindowsPath(value) ? path.win32 : path);
+
+export const isMarkdownFilePath = (value) => {
+  if (typeof value !== "string") return false;
+  return MARKDOWN_EXTENSIONS.has(pathApiFor(value).extname(value).toLowerCase());
+};
+
+export const normalizeFilePath = (value) => {
+  const pathApi = pathApiFor(value);
+  const resolved = pathApi.resolve(value);
+  const root = pathApi.parse(resolved).root;
+  const withoutTrailingSeparator =
+    resolved.length > root.length ? resolved.replace(/[\\/]+$/, "") : resolved;
+  return withoutTrailingSeparator.replaceAll("/", String.fromCharCode(92)).toLowerCase();
+};
 
 export const extractMarkdownFilePaths = (argv) =>
   argv
     .filter((value) => typeof value === "string" && !value.startsWith("-") && isMarkdownFilePath(value))
-    .map((value) => path.resolve(value));
+    .map((value) => pathApiFor(value).resolve(value));
 
 export const resolveSaveAsDocumentId = ({
   targetPath,
@@ -37,7 +50,7 @@ export const resolveSaveAsDocumentId = ({
 };
 
 export const ensureMarkdownExtension = (value) => {
-  const extension = path.extname(value).toLowerCase();
+  const extension = pathApiFor(value).extname(value).toLowerCase();
   if (!extension) return `${value}.md`;
   if (!MARKDOWN_EXTENSIONS.has(extension)) {
     throw new Error("فقط فایل‌های Markdown با پسوند .md یا .markdown پشتیبانی می‌شوند.");
@@ -46,6 +59,7 @@ export const ensureMarkdownExtension = (value) => {
 };
 
 export const sanitizeMarkdownFileName = (value) => {
-  const name = path.basename(typeof value === "string" ? value : "document.md").trim();
+  const input = typeof value === "string" ? value : "document.md";
+  const name = pathApiFor(input).basename(input).trim();
   return name || "document.md";
 };
