@@ -35,8 +35,7 @@ export type SaveTargetResult =
 
 /**
  * Opens the browser Save-As dialog. Callers decide how to treat an
- * unsupported browser (usually keep editing) versus a canceled dialog
- * (usually discard/continue), so the result is a discriminated union.
+ * unsupported browser (usually keep editing) versus a canceled dialog.
  */
 export const pickSaveTarget = async (options: SavePickerOptions = {}): Promise<SaveTargetResult> => {
   const picker = getSaveFilePicker();
@@ -61,17 +60,18 @@ export interface PersistDocumentInput {
   workspaceFile?: WorkspaceFileReference | null;
   fileHandle?: FileSystemFileHandle | null;
   workspaceDirectory?: FileSystemDirectoryHandle | null;
+  nativeFilePath?: string | null;
+  nativeDocumentId?: string | null;
 }
 
-export type PersistDocumentResult = {
-  kind: 'workspace' | 'file';
-  reference: PersistedDocumentReference;
-} | null;
+export type PersistDocumentResult =
+  | { kind: 'workspace' | 'file'; reference: PersistedDocumentReference }
+  | { kind: 'native'; filePath: string; documentId: string; fileName: string }
+  | null;
 
 /**
- * Single source of truth for persisting the active document. Priority is
- * workspace file first, then a local file handle, then the Save-As dialog.
- * Returns null when the user canceled or the browser cannot show the dialog.
+ * Single source of truth for persisting a document. Workspace and native
+ * Electron files retain their original target; browser files use File Handles.
  */
 export const persistDocumentSession = async (input: PersistDocumentInput): Promise<PersistDocumentResult> => {
   if (input.workspaceFile) {
@@ -81,9 +81,26 @@ export const persistDocumentSession = async (input: PersistDocumentInput): Promi
     return { kind: 'workspace', reference: input.workspaceFile };
   }
 
+  if (input.nativeFilePath) {
+    if (!input.nativeDocumentId || !window.electronAPI) {
+      throw new Error('دسترسی امن فایل بومی در این محیط در دسترس نیست. از Save As استفاده کنید.');
+    }
+    const saved = await window.electronAPI.saveNativeFile(input.nativeDocumentId, input.markdown);
+    return { kind: 'native', ...saved };
+  }
+
   if (input.fileHandle) {
     await writeTextFile(input.fileHandle, input.markdown);
     return { kind: 'file', reference: input.fileHandle };
+  }
+
+  if (window.electronAPI) {
+    const saved = await window.electronAPI.saveNativeFileAs(
+      input.fileName?.trim() || 'document.md',
+      input.markdown,
+      null,
+    );
+    return saved ? { kind: 'native', ...saved } : null;
   }
 
   const target = await pickSaveTarget({

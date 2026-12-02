@@ -104,6 +104,60 @@ describe('persistDocumentSession', () => {
     }
   });
 
+  it('saves an opened native document through the Electron bridge', async () => {
+    const saveNativeFile = vi.fn(async () => ({
+      documentId: 'native-doc-1',
+      filePath: 'F:\\Google Drive\\notes.md',
+      fileName: 'notes.md',
+    }));
+    vi.stubGlobal('window', {
+      electronAPI: { saveNativeFile },
+    } as unknown as Window & typeof globalThis);
+
+    try {
+      const result = await persistDocumentSession({
+        markdown: '# updated',
+        nativeFilePath: 'F:\\Google Drive\\notes.md',
+        nativeDocumentId: 'native-doc-1',
+      });
+
+      expect(saveNativeFile).toHaveBeenCalledWith('native-doc-1', '# updated');
+      expect(result).toEqual({
+        kind: 'native',
+        documentId: 'native-doc-1',
+        filePath: 'F:\\Google Drive\\notes.md',
+        fileName: 'notes.md',
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('uses the Electron Save As dialog for a new native document', async () => {
+    const saveNativeFileAs = vi.fn(async () => ({
+      documentId: 'native-doc-2',
+      filePath: 'F:\\Google Drive\\new.md',
+      fileName: 'new.md',
+    }));
+    vi.stubGlobal('window', {
+      electronAPI: { saveNativeFileAs },
+    } as unknown as Window & typeof globalThis);
+
+    try {
+      const result = await persistDocumentSession({ markdown: 'new body', fileName: 'new.md' });
+
+      expect(saveNativeFileAs).toHaveBeenCalledWith('new.md', 'new body', null);
+      expect(result).toEqual({
+        kind: 'native',
+        documentId: 'native-doc-2',
+        filePath: 'F:\\Google Drive\\new.md',
+        fileName: 'new.md',
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('saves through the picked handle and reports a picked result', async () => {
     const handle = { name: 'doc.md' } as unknown as FileSystemFileHandle;
     vi.stubGlobal('window', {

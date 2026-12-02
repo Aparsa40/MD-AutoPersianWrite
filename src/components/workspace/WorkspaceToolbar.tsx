@@ -32,18 +32,41 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({ workspaceNam
   const activeSession = useDocumentSessionStore((state) => state.sessions.find((session) => session.id === state.activeSessionId));
   const createSession = useDocumentSessionStore((state) => state.createSession);
   const markPersisted = useDocumentSessionStore((state) => state.markPersisted);
+  const markNativeFilePersisted = useDocumentSessionStore((state) => state.markNativeFilePersisted);
   const updateSession = useDocumentSessionStore((state) => state.updateSession);
 
   const saveAs = async () => {
     const suggestedName = ensureMarkdownExtension(fileName || 'document');
-    const target = await pickSaveTarget({ suggestedName, types: [{ description: 'Markdown document', accept: { 'text/markdown': ['.md', '.markdown'] } }] });
-    if (target.status !== 'picked') return;
     try {
+      if (window.electronAPI) {
+        const result = await window.electronAPI.saveNativeFileAs(
+          suggestedName,
+          markdown,
+          activeSession?.nativeDocumentId ?? null,
+        );
+        if (!result || !activeSession) return;
+        updateSession(activeSession.id, {
+          nativeFilePath: result.filePath,
+          nativeDocumentId: result.documentId,
+          fileName: result.fileName,
+          workspaceFile: null,
+          fileHandle: null,
+          isDirty: false,
+          isWorkspaceFile: false,
+          isNewWorkspaceFile: false,
+        });
+        useEditorStore.setState({ fileName: result.fileName, isDirty: false });
+        markNativeFilePersisted(result.filePath, result.documentId);
+        return;
+      }
+
+      const target = await pickSaveTarget({ suggestedName, types: [{ description: 'Markdown document', accept: { 'text/markdown': ['.md', '.markdown'] } }] });
+      if (target.status !== 'picked') return;
       const writable = await target.handle.createWritable();
       await writable.write(markdown);
       await writable.close();
       markPersisted(target.handle);
-      if (activeSession) updateSession(activeSession.id, { fileHandle: target.handle, fileName: target.handle.name, isDirty: false, isWorkspaceFile: true, isNewWorkspaceFile: false });
+      if (activeSession) updateSession(activeSession.id, { fileHandle: target.handle, nativeFilePath: null, nativeDocumentId: null, fileName: target.handle.name, isDirty: false, isWorkspaceFile: true, isNewWorkspaceFile: false });
     } catch (cause) {
       if (!isAbortError(cause)) window.alert(cause instanceof Error ? cause.message : 'ذخیره با نام انجام نشد.');
     }
@@ -51,13 +74,27 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({ workspaceNam
 
   const saveCurrent = async () => {
     try {
-      if (activeSession?.workspaceFile || activeSession?.fileHandle) {
+      if (activeSession?.workspaceFile || activeSession?.fileHandle || activeSession?.nativeFilePath) {
         const persisted = await persistDocumentSession({
           markdown,
+          fileName,
           workspaceFile: activeSession.workspaceFile ?? null,
           fileHandle: activeSession.fileHandle ?? null,
+          nativeFilePath: activeSession.nativeFilePath ?? null,
+          nativeDocumentId: activeSession.nativeDocumentId ?? null,
         });
-        if (persisted) markPersisted(persisted.reference);
+        if (persisted?.kind === 'native') {
+          updateSession(activeSession.id, {
+            nativeFilePath: persisted.filePath,
+            nativeDocumentId: persisted.documentId,
+            fileName: persisted.fileName,
+            isDirty: false,
+          });
+          useEditorStore.setState({ fileName: persisted.fileName, isDirty: false });
+          markNativeFilePersisted(persisted.filePath, persisted.documentId);
+        } else if (persisted) {
+          markPersisted(persisted.reference);
+        }
         return;
       }
 

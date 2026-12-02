@@ -16,6 +16,42 @@
 
 ---
 
+## [2.9.0] - 2026-12-02
+
+### Added
+
+- افزودن پشتیبانی Native برای باز کردن فایل‌های `.md` و `.markdown` از Windows Explorer و پنجره Open بومی برنامه.
+- ثبت File Association در سطح کاربر (HKCU) و معرفی برنامه در فهرست Open with بدون تغییر اجباری برنامه پیش‌فرض.
+- پشتیبانی از چند فایل و Session مستقل، Single Instance و ذخیره مستقیم روی مسیر اصلی فایل.
+- Save As یک کپی مستقل در مسیر جدید می‌سازد و Session فعال را به نسخه کپی‌شده متصل می‌کند؛ فایل اصلی در مسیر قبلی بدون تغییر باقی می‌ماند.
+- اعتبارسنجی پسوند و محدودیت اندازه ۵۰ مگابایت برای باز کردن فایل‌های بومی.
+
+### Improved
+
+- ذخیره اتمیک فایل با فایل موقت و Rename.
+- حفظ Session و محتوای ذخیره‌نشده در صورت لغو Save As هنگام بستن تب.
+- ایجاد شناسه مستقل برای نسخه Save As و حفظ نگاشت فایل اصلی؛ جلوگیری از اینکه Session دیگر روی نسخه کپی‌شده بنویسد.
+- نرمال‌سازی مسیرهای Windows با `path.win32` مستقل از سیستم‌عامل میزبان تا تست‌های Windows روی Linux CI نیز نتیجه یکسان داشته باشند.
+- استفاده از Native Open Dialog در نسخه Electron و حفظ File Input برای مرورگر.
+
+### Security
+
+- نگهداری مسیر فایل در Main Process و انجام عملیات از طریق IPC محدودشده preload؛ حفظ `contextIsolation` و غیرفعال بودن `nodeIntegration`.
+- حذف فقط کلیدهای رجیستری متعلق به برنامه هنگام Uninstall.
+
+### Validation
+
+- `git diff --check`: موفق.
+- `npm run lint`: موفق.
+- `npm run typecheck`: موفق.
+- `npm test -- --maxWorkers=1`: شش فایل تست و ۳۹ تست موفق.
+- `npm run build`: موفق؛ با هشدار شناخته‌شده Chunk بزرگ و Import دوگانه Mermaid.
+- `npm run electron:build`: موفق؛ تولید Installer ویندوز NSIS x64.
+- Installer کاندید: `MD-AutoPersianWrite-Setup-2.9.0.exe` با اندازه 252,100,626 بایت؛ SHA-512 با `dist/latest.yml` تطبیق داده شد.
+- GitHub CI و تست دستی Open with و Save/Save As پیش از انتشار نهایی باقی مانده‌اند.
+
+---
+
 ## [2.8.0] - 2026-12-01
 
 ### Added

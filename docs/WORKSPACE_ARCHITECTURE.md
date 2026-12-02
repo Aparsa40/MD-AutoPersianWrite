@@ -159,3 +159,17 @@ copy → API مخصوص آن سرویس
 `src/lib/cloud/providerRegistry.ts` فقط Cloud Providerها را مدیریت می‌کند و جایگزین Local Workspace نیست.
 
 به این ترتیب اگر یک Storage خراب شد، محل جست‌وجوی مشکل مشخص است و لازم نیست کل Workspace UI بررسی شود.
+
+
+## Native Windows Markdown Files — خارج از Workspace
+
+قابلیت باز کردن فایل‌های Markdown از Windows Explorer و گزینه Open with بخشی از Workspace Provider نیست. این قابلیت یک مسیر مستقل برای فایل‌های بومی سیستم‌عامل در نسخه Electron ویندوز است.
+
+- فایل‌های `.md` و `.markdown` از Windows Explorer یا Native Open دریافت می‌شوند.
+- Main Process مالک مسیر واقعی فایل و شناسه opaque سند است؛ Renderer فقط داده سند و APIهای محدود preload را دریافت می‌کند.
+- Save روی همان فایل اصلی و مسیر ثبت‌شده در Main Process انجام می‌شود.
+- Save As یک کپی در مسیر جدید ایجاد می‌کند و پس از موفقیت، Session فعال را به نسخه جدید متصل می‌کند؛ فایل اصلی و نگاشت آن برای Sessionهای دیگر حفظ می‌شود.
+- فایل مقصدی که در Session دیگری باز است برای جلوگیری از تداخل ذخیره‌سازی پذیرفته نمی‌شود.
+- این جریان از `WorkspaceProvider`، Local Workspace و Cloud Workspace مستقل است.
+
+جزئیات File Association، امنیت IPC، محدودیت‌ها و سناریوهای تست در `docs/WINDOWS_FILE_ASSOCIATION.md` نگهداری می‌شود.
