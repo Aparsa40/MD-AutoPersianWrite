@@ -6,7 +6,8 @@ const isWindowsPath = (value) =>
   typeof value === "string" &&
   (/^[a-zA-Z]:[\\/]/.test(value) || /^\\\\/.test(value));
 
-const pathApiFor = (value) => (isWindowsPath(value) ? path.win32 : path);
+const pathApiFor = (value) =>
+  isWindowsPath(value) || process.platform === "win32" ? path.win32 : path.posix;
 
 export const isMarkdownFilePath = (value) => {
   if (typeof value !== "string") return false;
@@ -19,7 +20,13 @@ export const normalizeFilePath = (value) => {
   const root = pathApi.parse(resolved).root;
   const withoutTrailingSeparator =
     resolved.length > root.length ? resolved.replace(/[\\/]+$/, "") : resolved;
-  return withoutTrailingSeparator.replaceAll("/", String.fromCharCode(92)).toLowerCase();
+
+  if (pathApi === path.win32) {
+    return withoutTrailingSeparator.replaceAll("/", String.fromCharCode(92)).toLowerCase();
+  }
+
+  // POSIX paths are case-sensitive; preserve their casing for correct identity checks.
+  return withoutTrailingSeparator;
 };
 
 export const extractMarkdownFilePaths = (argv) =>
