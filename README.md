@@ -1,4 +1,4 @@
-MD-AutoPersianWrite V2.8.0
+MD-AutoPersianWrite V2.9.0
 
 ویرایشگر مدرن، ماژولار و راست‌چین (RTL) Markdown با پشتیبانی از متن ترکیبی فارسی/انگلیسی، KaTeX، Mermaid، Syntax Highlighting، Live Preview، PWA و Workspace محلی/ابری.
 
@@ -6,7 +6,7 @@ MD-AutoPersianWrite V2.8.0
 
 MD-AutoPersianWrite یک ویرایشگر Markdown برای ایجاد و مدیریت اسناد فارسی و انگلیسی است که با تمرکز بر تجربه کاربری RTL، رندر دقیق Markdown، مدیریت Workspace و معماری قابل توسعه ساخته شده است.
 
-نسخه پایدار فعلی پروژه 2.8.0 است. این نسخه قابلیت اعلان به‌روزرسانی هنگام اجرای برنامه، بهبودهای رابط Split View و اصلاحات پایداری را ارائه می‌کند و بهینه‌سازی‌های عملکردی نسخه‌های قبل را حفظ می‌کند.
+آخرین نسخه پایدار پروژه 2.8.0 است و نسخه 2.9.0 در حال آماده‌سازی و اعتبارسنجی است. نسخه کاندید 2.9.0 باز کردن مستقیم فایل‌های Markdown در Windows، اتصال فایل به برنامه از طریق Open with، ذخیره روی فایل اصلی و ساخت کپی مستقل با Save As را اضافه می‌کند.
 
 🚀 قابلیت‌های اصلی
 ✍️ Editor و Markdown
@@ -46,6 +46,18 @@ Gantt Chart
 HTML Processing
 پردازش HTML با کنترل tag و attributeهای مجاز.
 مدیریت URL protocolها برای افزایش امنیت.
+📁 فایل‌های محلی در Windows — نسخه 2.9.0
+
+- باز کردن فایل‌های `.md` و `.markdown` از منوی «فایل ← باز کردن فایل...» با پنجره بومی Windows.
+- باز کردن فایل با دوبار کلیک از Windows Explorer یا انتخاب MD-AutoPersianWrite از فهرست Open with؛ Installer فقط برنامه را به‌عنوان گزینه سازگار ثبت می‌کند و برنامه پیش‌فرض فعلی فایل‌ها را بدون اجازه کاربر تغییر نمی‌دهد.
+- پشتیبانی از چند سند در تب‌های مستقل و جلوگیری از باز شدن چند نمونه برنامه هنگام ارسال فایل جدید.
+- Save تغییرات را روی فایل اصلی و در همان مسیر ذخیره می‌کند.
+- Save As یک کپی در مسیر جدید می‌سازد و پس از موفقیت، Session فعال را به کپی متصل می‌کند؛ فایل اصلی بدون تغییر باقی می‌ماند.
+- ثبت File Association به‌صورت per-user در HKCU برای پسوندهای `.md` و `.markdown`؛ حذف فقط ثبت‌های متعلق به برنامه هنگام Uninstall.
+- محدودیت خواندن فایل بومی تا ۵۰ مگابایت و اعتبارسنجی پسوند فایل.
+
+مستند فنی: `docs/WINDOWS_FILE_ASSOCIATION.md`
+
 📁 Workspace
 
 MD-AutoPersianWrite از معماری Workspace مبتنی بر Provider استفاده می‌کند که رابط کاربری را از روش ذخیره‌سازی جدا می‌کند.
@@ -86,7 +98,7 @@ Graphite
 تنظیم Font Family.
 تنظیم اندازه و رنگ متن.
 رابط کاربری سازگار با اسناد فارسی و انگلیسی.
-🔧 تغییرات نسخه 2.8.0
+🔧 قابلیت‌های اضافه‌شده در نسخه 2.8.0
 Update Notifications
 - بررسی آخرین GitHub Release پایدار هنگام اجرای برنامه.
 - بررسی مجدد هنگام بازگشت پنجره به حالت visible/focus و هر ۶ ساعت.
@@ -159,6 +171,8 @@ npm run build
 
 📋 مستندات
 CHANGELOG.md — تاریخچه تغییرات
+docs/RELEASE_NOTES_v2.9.0.md — Release Notes نسخه کاندید 2.9.0
+docs/WINDOWS_FILE_ASSOCIATION.md — راهنمای Open with، فایل‌های بومی Windows و Save/Save As
 docs/RELEASE_NOTES_v2.8.0.md — Release Notes نسخه 2.8.0
 docs/RELEASE_NOTES_v2.7.2.md — Release Notes نسخه 2.7.2
 docs/RELEASE_NOTES_v2.7.1.md — Release Notes نسخه 2.7.1

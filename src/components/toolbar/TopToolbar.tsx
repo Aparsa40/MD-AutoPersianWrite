@@ -6,6 +6,7 @@ import { useDocumentSessionStore } from '../../store/useDocumentSessionStore';
 import { buildTableOfContents } from '../../lib/markdown/toc';
 import { exportAsMarkdown } from '../../lib/export/fileExport';
 import { writeTextFile } from '../../lib/workspace/localWorkspaceFiles';
+import { persistDocumentSession } from '../../services/document/documentPersist';
 import { getWorkspaceProvider } from '../../lib/workspace/providerRegistry';
 import { FeedbackModal } from '../modals/FeedbackModal';
 import { AboutModal } from '../modals/AboutModal';
@@ -28,6 +29,7 @@ export const TopToolbar: React.FC = () => {
   const { viewMode, setViewMode, orientation, setOrientation, toggleToc, isTocOpen } = useLayoutStore();
   const activeSession = useDocumentSessionStore((state) => state.sessions.find((session) => session.id === state.activeSessionId));
   const markPersisted = useDocumentSessionStore((state) => state.markPersisted);
+  const markNativeFilePersisted = useDocumentSessionStore((state) => state.markNativeFilePersisted);
   const updateSession = useDocumentSessionStore((state) => state.updateSession);
   const closeWorkspaceSessions = useDocumentSessionStore((state) => state.closeWorkspaceSessions);
   const createSession = useDocumentSessionStore((state) => state.createSession);
@@ -62,21 +64,126 @@ export const TopToolbar: React.FC = () => {
     event.target.value = '';
   };
 
-  const handleSaveAs = async () => {
-    const picker = getSaveFilePicker();
-    if (!picker) { window.alert('مرورگر فعلی از پنجره انتخاب محل ذخیره فایل پشتیبانی نمی‌کند.'); closeMenu(); return; }
+  const handleOpenNativeFile = async () => {
+    if (!window.electronAPI) {
+      fileInputRef.current?.click();
+      closeMenu();
+      return;
+    }
+
     try {
+      const files = await window.electronAPI.openNativeFile();
+      for (const file of files) {
+        const normalizedPath = file.filePath.replace(/[\\\\/]+/g, '\\\\').toLowerCase();
+        const store = useDocumentSessionStore.getState();
+        const existing = store.sessions.find(
+          (session) => session.nativeFilePath?.replace(/[\\\\/]+/g, '\\\\').toLowerCase() === normalizedPath,
+        );
+        if (existing) {
+          store.activateSession(existing.id);
+          continue;
+        }
+        createSession({
+          fileName: file.fileName,
+          markdown: file.markdown,
+          isDirty: false,
+          workspaceFile: null,
+          isWorkspaceFile: false,
+          isNewWorkspaceFile: false,
+          fileHandle: null,
+          workspaceDirectory: null,
+          nativeFilePath: file.filePath,
+          nativeDocumentId: file.documentId,
+        });
+      }
+      closeMenu();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'باز کردن فایل انجام نشد.');
+      closeMenu();
+    }
+  };
+
+  const handleSave = async () => {
+    if (!activeSession) { closeMenu(); return; }
+    try {
+      const persisted = await persistDocumentSession({
+        markdown,
+        fileName,
+        workspaceFile: activeSession.workspaceFile ?? null,
+        fileHandle: activeSession.fileHandle ?? null,
+        workspaceDirectory: activeSession.workspaceDirectory ?? null,
+        nativeFilePath: activeSession.nativeFilePath ?? null,
+        nativeDocumentId: activeSession.nativeDocumentId ?? null,
+      });
+      if (!persisted) { closeMenu(); return; }
+      if (persisted.kind === 'native') {
+        updateSession(activeSession.id, {
+          nativeFilePath: persisted.filePath,
+          nativeDocumentId: persisted.documentId,
+          fileName: persisted.fileName,
+          workspaceFile: null,
+          fileHandle: null,
+          isWorkspaceFile: false,
+          isNewWorkspaceFile: false,
+          isDirty: false,
+        });
+        useEditorStore.setState({ fileName: persisted.fileName, isDirty: false });
+        markNativeFilePersisted(persisted.filePath, persisted.documentId);
+      } else {
+        markPersisted(persisted.reference);
+      }
+      closeMenu();
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : 'ذخیره فایل انجام نشد.');
+      closeMenu();
+    }
+  };
+
+  const handleSaveAs = async () => {
+    try {
+      if (window.electronAPI) {
+        const result = await window.electronAPI.saveNativeFileAs(
+          fileName?.trim() || 'document.md',
+          markdown,
+          activeSession?.nativeDocumentId ?? null,
+        );
+        if (!result) { closeMenu(); return; }
+        if (activeSession) {
+          updateSession(activeSession.id, {
+            nativeFilePath: result.filePath,
+            nativeDocumentId: result.documentId,
+            fileName: result.fileName,
+            workspaceFile: null,
+            fileHandle: null,
+            isWorkspaceFile: false,
+            isNewWorkspaceFile: false,
+            isDirty: false,
+          });
+          useEditorStore.setState({ fileName: result.fileName, isDirty: false });
+          markNativeFilePersisted(result.filePath, result.documentId);
+        }
+        closeMenu();
+        return;
+      }
+
+      const picker = getSaveFilePicker();
+      if (!picker) {
+        window.alert('مرورگر فعلی از پنجره انتخاب محل ذخیره فایل پشتیبانی نمی‌کند.');
+        closeMenu();
+        return;
+      }
       const handle = await picker({ suggestedName: fileName?.trim() || 'document.md' });
       await writeTextFile(handle, markdown);
       if (activeSession) {
-        updateSession(activeSession.id, { fileHandle: handle, fileName: handle.name, isWorkspaceFile: true, isNewWorkspaceFile: false, isDirty: false });
+        updateSession(activeSession.id, { fileHandle: handle, nativeFilePath: null, nativeDocumentId: null, fileName: handle.name, isWorkspaceFile: true, isNewWorkspaceFile: false, isDirty: false });
         useEditorStore.setState({ fileName: handle.name, isDirty: false });
         markPersisted(handle);
       }
       closeMenu();
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') { closeMenu(); return; }
-      window.alert(error instanceof Error ? error.message : 'ذخیره با نام انجام نشد.'); closeMenu();
+      window.alert(error instanceof Error ? error.message : 'ذخیره با نام انجام نشد.');
+      closeMenu();
     }
   };
 
@@ -126,7 +233,8 @@ export const TopToolbar: React.FC = () => {
             <button type="button" onClick={() => toggleMenu('file')} className="rounded px-3 py-1.5 text-sm font-medium hover:bg-bg">فایل</button>
             {activeMenu === 'file' && <div className="absolute right-0 z-50 mt-2 w-56 rounded border border-border bg-surface py-1">
               <button type="button" onClick={handleNewFile} className="w-full px-4 py-2 text-right text-sm hover:bg-bg">فایل جدید</button>
-              <button type="button" onClick={() => fileInputRef.current?.click()} className="w-full px-4 py-2 text-right text-sm font-medium text-primary hover:bg-bg">درج فایل...</button>
+              <button type="button" onClick={() => void handleOpenNativeFile()} className="w-full px-4 py-2 text-right text-sm font-medium text-primary hover:bg-bg">باز کردن فایل...</button>
+              <button type="button" onClick={() => void handleSave()} className="w-full px-4 py-2 text-right text-sm hover:bg-bg">ذخیره</button>
               <button type="button" onClick={() => void handleSaveAs()} className="w-full px-4 py-2 text-right text-sm hover:bg-bg">ذخیره با نام...</button>
               <button type="button" onClick={() => { void handleDeleteCurrentFile(); }} className="w-full px-4 py-2 text-right text-sm text-red-700 hover:bg-bg dark:text-red-300">حذف فایل فعال</button>
               <button type="button" onClick={() => { exportAsMarkdown(markdown, fileName); closeMenu(); }} className="w-full px-4 py-2 text-right text-sm hover:bg-bg">خروجی Markdown</button>

@@ -29,19 +29,30 @@ export const DocumentSessionTabs: React.FC = () => {
           workspaceFile: current.workspaceFile ?? null,
           fileHandle: current.fileHandle ?? null,
           workspaceDirectory: current.workspaceDirectory ?? null,
+          nativeFilePath: current.nativeFilePath ?? null,
+          nativeDocumentId: current.nativeDocumentId ?? null,
         });
         if (!persisted) {
-          // The user canceled the Windows Save dialog (or the browser cannot
-          // show it). They explicitly chose not to save, so honor the Close
-          // action and discard unsaved changes.
-          closeSession(session.id);
+          // Canceling Save As (or an unsupported save dialog) must not discard
+          // unsaved content. Keep the session open so the user can retry.
           return;
         }
-        if (persisted.kind === 'workspace') {
+        if (persisted.kind === 'native') {
+          updateSession(current.id, {
+            nativeFilePath: persisted.filePath,
+            nativeDocumentId: persisted.documentId,
+            fileName: persisted.fileName,
+            workspaceFile: null,
+            fileHandle: null,
+            isWorkspaceFile: false,
+            isDirty: false,
+            isNewWorkspaceFile: false,
+          });
+        } else if (persisted.kind === 'workspace') {
           // A 'workspace' result always carries a WorkspaceFileReference.
-          updateSession(current.id, { workspaceFile: persisted.reference as WorkspaceFileReference, fileHandle: null, isWorkspaceFile: true, isDirty: false, isNewWorkspaceFile: false });
+          updateSession(current.id, { workspaceFile: persisted.reference as WorkspaceFileReference, fileHandle: null, nativeFilePath: null, nativeDocumentId: null, isWorkspaceFile: true, isDirty: false, isNewWorkspaceFile: false });
         } else {
-          updateSession(current.id, { fileHandle: persisted.reference as FileSystemFileHandle, isWorkspaceFile: true, workspaceFile: null, isDirty: false, isNewWorkspaceFile: false });
+          updateSession(current.id, { fileHandle: persisted.reference as FileSystemFileHandle, isWorkspaceFile: true, workspaceFile: null, nativeFilePath: null, nativeDocumentId: null, isDirty: false, isNewWorkspaceFile: false });
         }
         if (current.id === activeSessionId) {
           useEditorStore.setState({ isDirty: false });

@@ -36,3 +36,5 @@ Thumbs.db
 # Local workspace files
 prepare-v2.3.0.ps1
 All-Projects-v2.code-workspace
+# Local Electron update-test user data (not application source)
+test-artifacts/

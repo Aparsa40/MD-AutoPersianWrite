@@ -29,11 +29,12 @@ Vite آدرس محلی را در ترمینال نمایش می‌دهد.
 ```bash
 npm run lint
 npm run typecheck
-npm test
+npm test -- --maxWorkers=1
 npm run build
+git diff --check
 ```
 
-هر چهار دستور باید پیش از Pull Request اجرا شوند. نتیجه واقعی هر اجرا باید بر اساس همان commit ثبت شود؛ نتایج قدیمی جایگزین اجرای مجدد نیستند.
+هر پنج بررسی باید پیش از Pull Request اجرا شوند. در سیستم‌های کم‌منبع، اجرای Vitest با `--maxWorkers=1` از ایجاد چند Worker هم‌زمان جلوگیری می‌کند. نتیجه واقعی هر اجرا باید بر اساس همان commit ثبت شود؛ نتایج قدیمی جایگزین اجرای مجدد نیستند.
 
 ## اجرای نسخه Electron در توسعه
 
@@ -57,6 +58,8 @@ npm run electron:build
 
 این دستور ابتدا Build مخصوص Electron را اجرا می‌کند و سپس با electron-builder بسته Windows NSIS x64 را می‌سازد. محل و نام فایل خروجی را از لاگ نهایی electron-builder و پوشه خروجی همان اجرا بررسی کنید؛ وجود فایل نصبی باید به‌صورت واقعی تأیید شود.
 
+برای Release، Installer باید از همان commitی ساخته شود که PR آن بررسی و Merge شده است. فایل واقعی تولیدشده را با نام و اندازه‌اش ثبت کنید و همان فایل را به Release متناظر با Tag ضمیمه کنید؛ از Installer قدیمی پوشه `dist` استفاده نکنید.
+
 ## PWA و انتشار وب
 
 Build وب:
@@ -71,9 +74,14 @@ npm run build
 
 - نسخه `package.json` و `package-lock.json` باید یکسان باشند.
 - شناسه Cache در `public/sw.js` باید با نسخه Release هماهنگ باشد.
-- Release پایدار GitHub باید Tag نسخه‌دار مانند `v2.8.0` داشته باشد.
+- Tag باید با الگوی `vMAJOR.MINOR.PATCH` ساخته شود.
+- نسخه پایدار قبلی `v2.8.0` است؛ `v2.9.0` تا پایان تست و CI فقط Candidate محسوب می‌شود.
+- Release پایدار GitHub باید از Tag نسخه‌دار مانند `v2.9.0` ساخته شود.
 - فایل Installer باید به‌عنوان Release Asset ضمیمه شود؛ صرفاً درج لینک دانلود کافی نیست.
-- پس از انتشار، لینک و نام واقعی Asset را با GitHub Release بررسی کنید.
+- در Windows، Installer از طریق `build/installer.nsh` گزینه Open with را برای `.md` و `.markdown` در سطح کاربر ثبت می‌کند؛ برنامه پیش‌فرض موجود را بدون انتخاب کاربر تغییر نمی‌دهد.
+- جزئیات Open with، باز کردن، Save، Save As و حذف File Association در `docs/WINDOWS_FILE_ASSOCIATION.md` آمده است.
+- Save As یک کپی مستقل ایجاد می‌کند و پس از موفقیت، Session فعال را به نسخه جدید متصل می‌کند؛ فایل اصلی تغییر نمی‌کند.
+- پس از انتشار، لینک، نام و اندازه واقعی Asset را با GitHub Release بررسی کنید.
 - قابلیت اعلان فعلی فقط هنگام باز بودن برنامه عمل می‌کند؛ اعلان پس از خروج کامل برنامه در این نسخه وجود ندارد.
 
 ## پیش از Merge و Release
@@ -83,8 +91,9 @@ git diff --check
 git status --short --branch
 npm run lint
 npm run typecheck
-npm test
+npm test -- --maxWorkers=1
 npm run build
+npm run electron:build
 ```
 
-برای بسته‌بندی Electron نیز `npm run electron:build` را جداگانه اجرا و خروجی واقعی را بررسی کنید.
+همه بررسی‌ها باید روی همان commit نهایی اجرا شوند. پس از Push، نتیجه CI در GitHub نیز باید موفق باشد. پیش از Merge و Release، تست دستی Open with و Save/Save As روی Windows انجام شود.

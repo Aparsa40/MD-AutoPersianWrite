@@ -13,6 +13,8 @@ export interface DocumentSession {
   isNewWorkspaceFile: boolean;
   fileHandle?: FileSystemFileHandle | null;
   workspaceDirectory?: FileSystemDirectoryHandle | null;
+  nativeFilePath?: string | null;
+  nativeDocumentId?: string | null;
 }
 
 type PersistedReference = WorkspaceFileReference | FileSystemFileHandle;
@@ -30,6 +32,7 @@ interface DocumentSessionState {
   closeWorkspaceSessions: (reference: WorkspaceFileReference) => void;
   clearSession: () => void;
   markPersisted: (reference?: PersistedReference) => void;
+  markNativeFilePersisted: (filePath: string, documentId: string) => void;
   refreshOpenSessions: () => Promise<void>;
 }
 
@@ -108,7 +111,7 @@ export const useDocumentSessionStore = create<DocumentSessionState>((set, get) =
   updateActiveDraft: (draft) => set((state) => ({ sessions: state.sessions.map((session) => session.id === state.activeSessionId ? { ...session, ...draft } : session) })),
 
   setWorkspaceFile: (reference, isNew = false) => set((state) => ({
-    sessions: state.sessions.map((session) => session.id === state.activeSessionId ? { ...session, workspaceFile: reference, fileHandle: null, isWorkspaceFile: true, isNewWorkspaceFile: isNew } : session),
+    sessions: state.sessions.map((session) => session.id === state.activeSessionId ? { ...session, workspaceFile: reference, fileHandle: null, nativeFilePath: null, nativeDocumentId: null, isWorkspaceFile: true, isNewWorkspaceFile: isNew } : session),
   })),
 
   syncWorkspaceRename: (reference, name) => set((state) => {
@@ -138,7 +141,7 @@ export const useDocumentSessionStore = create<DocumentSessionState>((set, get) =
   }),
 
   clearSession: () => set((state) => ({
-    sessions: state.sessions.map((session) => session.id === state.activeSessionId ? { ...session, workspaceFile: null, fileHandle: null, isWorkspaceFile: false, isNewWorkspaceFile: false } : session),
+    sessions: state.sessions.map((session) => session.id === state.activeSessionId ? { ...session, workspaceFile: null, fileHandle: null, nativeFilePath: null, nativeDocumentId: null, isWorkspaceFile: false, isNewWorkspaceFile: false } : session),
   })),
 
   markPersisted: (reference) => set((state) => {
@@ -150,13 +153,31 @@ export const useDocumentSessionStore = create<DocumentSessionState>((set, get) =
       ...session,
       markdown: editor.markdown,
       fileName: editor.fileName,
-      ...(isFileHandle ? { fileHandle: reference as FileSystemFileHandle } : { workspaceFile: reference ?? session.workspaceFile, fileHandle: null }),
+      ...(isFileHandle ? { fileHandle: reference as FileSystemFileHandle, nativeFilePath: null, nativeDocumentId: null } : { workspaceFile: reference ?? session.workspaceFile, fileHandle: null, nativeFilePath: null, nativeDocumentId: null }),
       isWorkspaceFile: true,
       isNewWorkspaceFile: false,
       isDirty: false,
     } : session);
     useEditorStore.setState({ isDirty: false });
     return { sessions: nextSessions };
+  }),
+
+  markNativeFilePersisted: (filePath, documentId) => set((state) => {
+    const editor = useEditorStore.getState();
+    const sessions = state.sessions.map((session) => session.id === state.activeSessionId ? {
+      ...session,
+      fileName: editor.fileName,
+      markdown: editor.markdown,
+      nativeFilePath: filePath,
+      nativeDocumentId: documentId,
+      workspaceFile: null,
+      fileHandle: null,
+      isWorkspaceFile: false,
+      isNewWorkspaceFile: false,
+      isDirty: false,
+    } : session);
+    useEditorStore.setState({ isDirty: false });
+    return { sessions };
   }),
 
   refreshOpenSessions: async () => {

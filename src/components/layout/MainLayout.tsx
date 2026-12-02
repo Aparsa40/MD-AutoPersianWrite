@@ -25,6 +25,44 @@ export const MainLayout: React.FC = () => {
 
   const { editorRef, previewRef } = useScrollSync(activeSessionId);
 
+  const handleNativeFile = useCallback((payload: NativeDocumentPayload) => {
+    const store = useDocumentSessionStore.getState();
+    const normalizedPath = payload.filePath.replace(/[\\/]+/g, '\\').toLowerCase();
+    const existing = store.sessions.find(
+      (session) => session.nativeFilePath?.replace(/[\\/]+/g, '\\').toLowerCase() === normalizedPath,
+    );
+    if (existing) {
+      store.activateSession(existing.id);
+      return;
+    }
+    store.createSession({
+      fileName: payload.fileName,
+      markdown: payload.markdown,
+      isDirty: false,
+      workspaceFile: null,
+      isWorkspaceFile: false,
+      isNewWorkspaceFile: false,
+      fileHandle: null,
+      workspaceDirectory: null,
+      nativeFilePath: payload.filePath,
+      nativeDocumentId: payload.documentId,
+    });
+  }, []);
+
+  useEffect(() => {
+    const api = window.electronAPI;
+    if (!api) return undefined;
+
+    const unsubscribe = api.onOpenFile(handleNativeFile);
+    void api.notifyRendererReady()
+      .then((files) => files.forEach(handleNativeFile))
+      .catch((error: unknown) => {
+        console.error('Could not receive files passed by Windows:', error);
+      });
+
+    return unsubscribe;
+  }, [handleNativeFile]);
+
   const [isResizing, setIsResizing] = useState(false);
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const handledResetRef = useRef(false);

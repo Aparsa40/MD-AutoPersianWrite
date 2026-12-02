@@ -1,4 +1,4 @@
-const CACHE_NAME = "md-autopersianwrite-v2.8.0";
+const CACHE_NAME = "md-autopersianwrite-v2.9.0";
 
 const APP_SHELL = [
   "/",
