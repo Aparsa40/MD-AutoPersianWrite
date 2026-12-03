@@ -1,8 +1,9 @@
 # Release Notes — v2.9.0
 
-**Release status:** Candidate — local validation passed; GitHub CI and manual Windows smoke tests pending
+**Release status:** Candidate — PR #77 merged; follow-up path-normalization changes and final release validation pending
 **Candidate date:** 2026-12-02
 **Latest stable baseline:** v2.8.0
+**PR #77 merge commit:** `28694540ac9b57ed31a5be2f1e6359b97e0d5a95`
 
 ## Overview
 
@@ -55,7 +56,9 @@
 
 ## Validation
 
-### Local validation
+### Local validation — PR #77 baseline
+
+The results below belong to the PR #77 merge commit. The follow-up path-normalization changes are being validated separately before release.
 
 - `git diff --check`: passed.
 - `npm run lint`: passed.
@@ -63,16 +66,25 @@
 - `npm test -- --maxWorkers=1`: 6 test files, 39 tests passed.
 - `npm run build`: passed; existing warnings remain for the large main chunk and the Mermaid static/dynamic import overlap.
 - `npm run electron:build`: passed; Windows NSIS x64 installer generated successfully.
-- Installer: `MD-AutoPersianWrite-Setup-2.9.0.exe` — 252,100,626 bytes.
-- Installer SHA-256: `D976F6A932DA00557F64E3F10BD91271789CE69D72FFDD0667953BF72865145E`.
-- Installer SHA-512 was verified against `dist/latest.yml`; its URL now matches the final hyphenated filename.
-- Installer is not digitally signed because no code-signing certificate is configured.
+- یک Installer کاندید در اجرای قبلی از شاخه Feature ساخته شده بود؛ این فایل خروجی نهایی Release محسوب نمی‌شود و نباید منتشر شود.
+- Installer نهایی باید پس از Merge تغییرات تکمیلی، مستقیماً از Tag `v2.9.0` ساخته و SHA-512 آن با `latest.yml` همان Build تطبیق داده شود.
+- Installer به دلیل نبود گواهی Code Signing امضای دیجیتال نخواهد داشت.
 
-### Pending before stable release
+### Follow-up validation — working tree after PR #77
 
-- Push branch and create Pull Request.
-- GitHub Actions CI must pass on the pushed commit.
-- Manual Windows smoke tests for Open with, multiple file opening, Save, Save As, and cancel behavior.
-- Merge and create the stable GitHub Release from the verified merge commit.
+- `git diff --check`: passed.
+- `npm run lint`: passed.
+- `npm run typecheck`: passed.
+- `npm test -- --maxWorkers=1`: 6 test files, 40 tests passed.
+- `npm run build`: passed; the existing chunk-size and Mermaid import warnings remain.
+- `npm run electron:build`: currently running; its final result and generated artifact must be verified before release.
 
-Until those items are complete, v2.9.0 remains a Candidate and must not be treated as a stable release.
+### وضعیت و موارد باقی‌مانده پیش از انتشار پایدار
+
+- PR #77 با موفقیت Merge شده است؛ CI مربوط به Node.js 20 و 22، تست‌ها، Build و CodeQL موفق بوده‌اند.
+- دو اصلاح تکمیلی در `electron/fileUtils.mjs` و `electron/fileUtils.test.mjs` باید در PR تکمیلی بررسی و پس از موفقیت CI Merge شوند.
+- تست‌های محلی و Build نهایی باید پس از این اصلاحات و روی Commit نهایی اجرا شوند.
+- تست دستی Windows برای Open with، باز کردن چند فایل، Save، Save As و لغو عملیات هنوز انجام نشده است.
+- پس از تأیید نهایی، Tag `v2.9.0` از `main` ساخته و Release پایدار همراه Installer نهایی منتشر می‌شود.
+
+تا تکمیل موارد بالا، v2.9.0 همچنان Candidate است و نباید نسخه پایدار تلقی شود.

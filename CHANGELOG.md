@@ -44,11 +44,12 @@
 - `git diff --check`: موفق.
 - `npm run lint`: موفق.
 - `npm run typecheck`: موفق.
-- `npm test -- --maxWorkers=1`: شش فایل تست و ۳۹ تست موفق.
+- `npm test -- --maxWorkers=1`: پس از اصلاح تکمیلی، شش فایل تست و ۴۰ تست موفق.
 - `npm run build`: موفق؛ با هشدار شناخته‌شده Chunk بزرگ و Import دوگانه Mermaid.
-- `npm run electron:build`: موفق؛ تولید Installer ویندوز NSIS x64.
-- Installer کاندید: `MD-AutoPersianWrite-Setup-2.9.0.exe` با اندازه 252,100,626 بایت؛ SHA-512 با `dist/latest.yml` تطبیق داده شد.
-- GitHub CI و تست دستی Open with و Save/Save As پیش از انتشار نهایی باقی مانده‌اند.
+- `npm run electron:build`: ساخت Installer پس از اصلاحات تکمیلی در حال اجراست؛ خروجی نهایی Release باید از Tag نهایی ساخته شود.
+- PR #77 با Merge commit `28694540ac9b57ed31a5be2f1e6359b97e0d5a95` ادغام شد؛ CI روی Node.js 20 و 22، تست‌ها، Build و CodeQL موفق بودند.
+- اصلاح تکمیلی نرمال‌سازی مسیرهای Windows/POSIX در `electron/fileUtils.mjs` و تست آن در `electron/fileUtils.test.mjs` در اعتبارسنجی محلی موفق بوده و در انتظار PR تکمیلی و CI است.
+- تست دستی Windows برای Open with و جریان‌های Save/Save As و ساخت Installer نهایی از Tag هنوز باقی مانده‌اند.
 
 ---
 

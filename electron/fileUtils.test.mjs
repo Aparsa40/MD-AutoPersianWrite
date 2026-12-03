@@ -36,6 +36,14 @@ describe("Markdown file association helpers", () => {
     );
   });
 
+  it("preserves case-sensitive identity for POSIX paths", () => {
+    if (process.platform === "win32") return;
+
+    expect(normalizeFilePath("/tmp/Docs/Notes.md")).not.toBe(
+      normalizeFilePath("/tmp/docs/notes.md"),
+    );
+  });
+
   it("adds .md when no extension is supplied and rejects other extensions", () => {
     expect(ensureMarkdownExtension("F:\\Docs\\draft")).toBe("F:\\Docs\\draft.md");
     expect(ensureMarkdownExtension("F:\\Docs\\draft.markdown")).toBe("F:\\Docs\\draft.markdown");
