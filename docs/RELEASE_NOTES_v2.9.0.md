@@ -66,6 +66,6 @@ The published GitHub Release description for v2.9.0 records the following releas
 
 This document previously contained pre-release candidate notes. The published GitHub Release is the authoritative record of the release status and assets.
 
-## Code signing
+## Code signing policy
 
-The v2.9.0 installer remains unsigned. Future signed releases must follow the repository [Code Signing Policy](CODE_SIGNING_POLICY.md). The SignPath Foundation application and approval are separate from this already-published release.
+The v2.9.0 installer remains unsigned. Future signed releases must follow the repository [Code signing policy](CODE_SIGNING_POLICY.md). The SignPath Foundation application and approval are separate from this already-published release.

@@ -173,6 +173,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 - docs/WORKSPACE_ARCHITECTURE.md — معماری Workspace
 - docs/CODE_SIGNING_POLICY.md — سیاست امضای دیجیتال و نقش‌های تیم
 - docs/SIGNPATH_SETUP.md — راهنمای درخواست و اتصال SignPath Foundation
+- docs/RELEASE_TEMPLATE.md — قالب توضیحات Release همراه با وضعیت امضای دیجیتال
 - SECURITY.md — سیاست امنیتی
 - CONTRIBUTING.md — راهنمای مشارکت
 

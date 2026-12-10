@@ -108,7 +108,7 @@ After the signing configuration is complete:
 9. The workflow downloads the signed artifact and verifies it with Get-AuthenticodeSignature.
 10. Download the windows-installer-signed-<run-id> workflow artifact and attach the verified signed .exe to the matching GitHub Release. Do not publish the unsigned installer as the official signed download.
 
-The workflow does not automatically create or modify GitHub Releases. The maintainer must add the Code signing policy link to each new release description.
+The workflow does not automatically create or modify GitHub Releases. Use docs/RELEASE_TEMPLATE.md when preparing each new release description so the Code signing policy and actual signature status are included.
 
 ## 7. Current release notes and metadata
 
