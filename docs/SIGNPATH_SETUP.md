@@ -123,3 +123,13 @@ The workflow does not automatically create or modify GitHub Releases. The mainta
 - A manual run from a branch other than main is rejected for release signing.
 - A manual run from main builds and uploads an unsigned installer if SignPath secrets/variables are absent.
 - Once all SignPath settings are present, a manual run from main submits the unsigned workflow artifact and waits for the manual SignPath approval and completion.
+
+## 9. Public reputation and team-structure review
+
+SignPath's published conditions state that executable applications need a certain level of verifiable reputation. They do not publish a fixed minimum number of stars or downloads.
+
+At the time this repository was reviewed (2026-12-10), the public repository showed 2 GitHub stars and 0 forks. The v2.9.0 installer showed 1 download in the release metadata inspected during this review. These are limited public reputation signals and may make acceptance less certain, even though the project has a public release and active maintenance. This is a risk indicator, not a formal rejection threshold.
+
+Before applying, consider asking SignPath Foundation whether the current project history and public adoption are sufficient for an executable desktop application. Do not inflate or misrepresent download, user, or adoption metrics.
+
+The project currently lists the same maintainer in the author, reviewer, and approver roles. SignPath's public terms require clear responsibilities but do not state on that page that these roles must be held by different people. Confirm with SignPath whether the current single-maintainer arrangement is acceptable before finalizing the organization and approval policy.
