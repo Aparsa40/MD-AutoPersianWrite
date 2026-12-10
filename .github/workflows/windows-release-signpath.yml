@@ -1,0 +1,140 @@
+name: Windows Installer and SignPath
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Release version without leading v; must match package.json and tag v<version>"
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows-installer:
+    name: Build and optionally sign Windows NSIS installer
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --include=optional
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Run tests
+        run: npm run test -- --maxWorkers=1
+      - name: Build Electron application
+        run: npm run build:electron
+      - name: Package Windows NSIS x64 installer
+        shell: pwsh
+        run: |
+          & .\node_modules\.bin\electron-builder.cmd --win nsis --x64 --publish never --config.directories.output=release-artifacts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Validate installer name and version metadata
+        id: validate-installer
+        shell: pwsh
+        env:
+          RELEASE_VERSION_INPUT: ${{ inputs.release_version }}
+        run: |
+          $packageVersion = (Get-Content -LiteralPath "package.json" -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+            if ($env:GITHUB_REF -ne "refs/heads/main") { throw "Release signing builds must be dispatched from main." }
+            if ($env:RELEASE_VERSION_INPUT -ne $packageVersion) { throw "release_version must exactly match package.json version ($packageVersion)." }
+            $tagName = "v$packageVersion"
+            $tagCommit = git rev-parse "$tagName^{commit}"
+            if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($tagCommit)) { throw "Expected release tag $tagName was not found." }
+            if ($tagCommit.Trim() -ne $env:GITHUB_SHA) { throw "Tag $tagName must point to the exact main commit being built." }
+          }
+          $installers = @(Get-ChildItem -LiteralPath "release-artifacts" -File -Filter "MD-AutoPersianWrite Setup *.exe")
+          if ($installers.Count -ne 1) { throw "Expected exactly one setup installer; found $($installers.Count)." }
+          $installer = $installers[0]
+          $expectedName = "MD-AutoPersianWrite Setup $packageVersion.exe"
+          if ($installer.Name -ne $expectedName) { throw "Installer name '$($installer.Name)' does not match '$expectedName'." }
+          $versionInfo = (Get-Item -LiteralPath $installer.FullName).VersionInfo
+          if ($versionInfo.ProductName -ne "MD-AutoPersianWrite") { throw "Unexpected installer ProductName: $($versionInfo.ProductName)" }
+          if ($versionInfo.ProductVersion -ne $packageVersion) { throw "Unexpected installer ProductVersion: $($versionInfo.ProductVersion)" }
+          $hash = Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256
+          Write-Host "Installer: $($installer.Name)"
+          Write-Host "ProductName: $($versionInfo.ProductName)"
+          Write-Host "ProductVersion: $($versionInfo.ProductVersion)"
+          Write-Host "SHA256: $($hash.Hash)"
+          "version=$packageVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+      - name: Upload unsigned installer for provenance and signing
+        id: upload-unsigned-installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-installer-unsigned-${{ github.run_id }}
+          path: release-artifacts/MD-AutoPersianWrite Setup *.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Check SignPath configuration
+        id: signpath-config
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          SIGNPATH_ARTIFACT_CONFIGURATION_SLUG: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+        run: |
+          $required = @($env:SIGNPATH_API_TOKEN, $env:SIGNPATH_ORGANIZATION_ID, $env:SIGNPATH_PROJECT_SLUG, $env:SIGNPATH_SIGNING_POLICY_SLUG, $env:SIGNPATH_ARTIFACT_CONFIGURATION_SLUG)
+          $configured = @($required | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -eq 0
+          "configured=$($configured.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          if (-not $configured) { Write-Host "SignPath is not configured. The unsigned artifact is available; signing was skipped." }
+      - name: Submit installer to SignPath and wait for manual approval
+        id: signpath
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.signpath-config.outputs.configured == 'true'
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned-installer.outputs.artifact-id }}
+          github-token: ${{ github.token }}
+          wait-for-completion: true
+          output-artifact-directory: signed-artifact
+          parameters: |
+            version: "${{ steps.validate-installer.outputs.version }}"
+      - name: Verify Authenticode signature and write checksum
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.signpath-config.outputs.configured == 'true'
+        shell: pwsh
+        run: |
+          $signedInstallers = @(Get-ChildItem -LiteralPath "signed-artifact" -File -Filter "MD-AutoPersianWrite Setup *.exe")
+          if ($signedInstallers.Count -ne 1) { throw "Expected exactly one signed installer; found $($signedInstallers.Count)." }
+          $installer = $signedInstallers[0]
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer.FullName
+          if ($signature.Status -ne "Valid") { throw "Authenticode verification failed: $($signature.Status) - $($signature.StatusMessage)" }
+          Write-Host "Signature status: $($signature.Status)"
+          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
+          $hash = Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256
+          "$($hash.Hash)  $($installer.Name)" | Set-Content -LiteralPath "signed-artifact/installer.sha256" -Encoding ascii
+      - name: Upload signed installer
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.signpath-config.outputs.configured == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-installer-signed-${{ github.run_id }}
+          path: signed-artifact/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Explain skipped signing
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.signpath-config.outputs.configured != 'true'
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "The Windows installer was built and uploaded as an unsigned workflow artifact. Configure SignPath after approval to enable signing."
