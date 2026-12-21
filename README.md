@@ -6,7 +6,7 @@ MD-AutoPersianWrite V2.9.0
 
 MD-AutoPersianWrite یک ویرایشگر Markdown برای ایجاد و مدیریت اسناد فارسی و انگلیسی است که با تمرکز بر تجربه کاربری RTL، رندر دقیق Markdown، مدیریت Workspace و معماری قابل توسعه ساخته شده است.
 
-آخرین نسخه پایدار منتشرشده پروژه **2.9.0** است. [مشاهده و دریافت نسخه 2.9.0 در GitHub Releases](https://github.com/Aparsa40/MD-AutoPersianWrite/releases/tag/v2.9.0). این نسخه باز کردن مستقیم فایل‌های Markdown در Windows، اتصال فایل به برنامه از طریق Open with، ذخیره روی فایل اصلی و ساخت کپی مستقل با Save As را اضافه می‌کند.
+آخرین نسخه پایدار منتشرشده پروژه `2.9.0` است (انتشار در ۳ دسامبر ۲۰۲۶). [مشاهده و دریافت نسخه 2.9.0 در GitHub Releases](https://github.com/Aparsa40/MD-AutoPersianWrite/releases/tag/v2.9.0). اصلاحات امنیتی وابستگی‌ها در شاخه توسعه هنوز منتشر نشده‌اند؛ نسخه `2.9.1` نیز هنوز Release نشده است.
 
 ## 🚀 قابلیت‌های اصلی
 
@@ -67,6 +67,16 @@ MD-AutoPersianWrite از معماری Workspace مبتنی بر Provider است�
 - مدیریت Permission و هماهنگی Workspace و Editor Session
 
 جزئیات معماری: **docs/WORKSPACE_ARCHITECTURE.md**
+
+### وضعیت واقعی قابلیت‌های توسعه‌ای و محدودیت‌ها
+
+- **Cloud providers:** در حال حاضر فقط Google Drive پیاده‌سازی و قابل اتصال است. گزینه‌های OneDrive، Dropbox، MEGA و Box در رابط کاربری به‌صورت گزینه‌های آینده نمایش داده می‌شوند و هنوز فعال نیستند.
+- **Agent:** منوی Agent فعلاً جایگاه نمایشی دارد؛ موتور اجرای Agent یا قابلیت‌های عملیاتی Agent در این نسخه وجود ندارد.
+- **Plugin Manager:** افزونه‌های داخلی Remark و Rehype از طریق API ثبت و در Preview مصرف می‌شوند. API ثبت دکمه Toolbar تعریف شده، اما نمایش این دکمه‌ها هنوز به Toolbar متصل نشده است؛ بازارچه افزونه، نصب افزونه‌های ثالث و sandbox اجرای کد غیرقابل‌اعتماد وجود ندارد.
+- **Settings Panel:** کامپوننت پنل تنظیمات مستقل فعلاً placeholder است؛ تنظیمات قابل استفاده مانند Theme و Typography از نوار ابزار بالایی انجام می‌شوند.
+- **Export:** خروجی فعلی برنامه فایل Markdown با پسوند `.md` است؛ خروجی PDF، DOCX و HTML در این نسخه ارائه نمی‌شود.
+- **Windows native files:** قابلیت Open with و File Association فقط در نسخه Electron ویندوز و برای `.md` و `.markdown` فعال است؛ محدودیت باز کردن فایل بومی ۵۰ مگابایت است. این قابلیت File Association در PWA وجود ندارد.
+- **Update notifications:** بررسی نسخه جدید هنگام اجرای برنامه و در بازه‌های مشخص انجام می‌شود؛ نصب خودکار و اعلان تضمین‌شده پس از بسته شدن کامل برنامه وجود ندارد.
 
 ### 🎨 رابط کاربری
 
@@ -171,6 +181,7 @@ Free code signing provided by [SignPath.io](https://about.signpath.io), certific
 - docs/RELEASE_NOTES_v2.7.0.md — Release Notes نسخه 2.7.0
 - docs/UPDATE_NOTIFICATIONS.md — معماری و محدودیت‌های اعلان به‌روزرسانی
 - docs/WORKSPACE_ARCHITECTURE.md — معماری Workspace
+- docs/SECURITY_DEPENDENCY_REVIEW_2026-12-10.md — بررسی هشدارهای امنیتی وابستگی‌ها و محدودیت ارتقا
 - docs/CODE_SIGNING_POLICY.md — سیاست امضای دیجیتال و نقش‌های تیم
 - docs/SIGNPATH_SETUP.md — راهنمای درخواست و اتصال SignPath Foundation
 - docs/RELEASE_TEMPLATE.md — قالب توضیحات Release همراه با وضعیت امضای دیجیتال

@@ -99,6 +99,7 @@ npm run build
 - Tag باید با الگوی vMAJOR.MINOR.PATCH ساخته شود.
 - آخرین نسخه پایدار منتشرشده v2.9.0 است؛ Installer این نسخه unsigned است.
 - Release پایدار GitHub باید از Tag نسخه‌دار مانند v2.9.1 ساخته شود.
+- اصلاحات امنیتی وابستگی‌ها پس از انتشار `v2.9.0` در آن نسخه وجود ندارند؛ `v2.9.1` فقط نسخه Patch پیشنهادی است و تا تعیین تکلیف هشدار `glob` و موفقیت اعتبارسنجی نهایی نباید منتشر شود.
 - فایل Installer باید به‌عنوان Release Asset ضمیمه شود؛ صرفاً درج لینک دانلود کافی نیست.
 - در Windows، Installer از طریق build/installer.nsh گزینه Open with را برای .md و .markdown در سطح کاربر ثبت می‌کند؛ برنامه پیش‌فرض موجود را بدون انتخاب کاربر تغییر نمی‌دهد.
 - جزئیات Open with، باز کردن، Save، Save As و حذف File Association در docs/WINDOWS_FILE_ASSOCIATION.md آمده است.
