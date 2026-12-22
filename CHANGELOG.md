@@ -16,7 +16,27 @@
 
 ---
 
-## [2.9.0] - 2026-12-02
+## [Unreleased] - 2026-12-22
+
+### Security
+
+- به‌روزرسانی `minimatch` به `11.0.13` برای زنجیره‌هایی که به شاخه جدید آن نیاز دارند؛ این نسخه آسیب‌پذیری `GHSA-3924-r96c-gp9w` را برطرف می‌کند.
+- محدودسازی overrideهای `minimatch` برای حفظ نسخه‌های سازگار `3.1.5` و `5.1.9` در مصرف‌کننده‌های قدیمی مانند `glob 7`، `@electron/asar 3` و ابزارهای ESLint؛ تحمیل سراسری نسخه 11 قبلی باعث خطای اجرایی در `glob 7.2.3` می‌شد.
+- اصلاحات غیر اجباری audit شامل `semver 7.8.6`، `parse5 8.1.1`، `hast-util-from-html 2.1.0` و `entities 9.0.0` اعمال شد؛ override `semver ^7.8.6` نیز برای حذف نسخه nested آسیب‌پذیر اضافه شد. هشدار `GHSA-c6wh-w8c3-cv3g` در زنجیره `glob 7.2.3` همچنان نیازمند پیگیری upstream است؛ ارتقای اجباری آن به `glob 14` به‌دلیل تغییر API با `@electron/asar 3.4.1` سازگار نیست. بررسی و آزمون سازگاری در `docs/SECURITY_DEPENDENCY_REVIEW_2026-12-10.md` ثبت شده است و این هشدار رفع‌شده اعلام نمی‌شود.
+
+### Validation
+
+- Dependency tree پس از اصلاح overrideها بررسی شده است؛ `glob 7.2.3` از `minimatch 3.1.5` سازگار استفاده می‌کند و مصرف‌کننده‌های منتخب شاخه جدید از `minimatch 11.0.13` استفاده می‌کنند.
+- آزمون دودویی مسیر دارای `{}` و ignore برای `glob 7.2.3` در `test-artifacts/security-glob-minimatch/` ثبت شده است.
+- `npm run lint`، `npm run typecheck` و `npm run build` پس از اصلاح dependency tree موفق شدند. Vitest با `--pool=forks --maxWorkers=1`، ۱۳ فایل و ۸۷ تست را با موفقیت اجرا کرد؛ این شمارش شامل تست‌های Worktree محلی `.worktrees/ai-workspace` نیز هست.
+- `npm audit --json` پس از اصلاحات غیر اجباری، ۷ مورد High، صفر Moderate و صفر Critical گزارش کرد؛ تمام موارد باقی‌مانده در زنجیره Electron و `plist <5.0.1` هستند. Downgrade اجباری `electron-builder` به `26.0.9` اعمال نشد.
+- ساخت Installer نهایی NSIS در این دور کامل نشد؛ Electron Runtime در `node_modules/electron/dist/` موجود نبود و تلاش برای دریافت آن با Cache محلی پیشرفت قابل مشاهده‌ای نداشت. هیچ Installer جدیدی تولید نشد.
+
+---
+
+## [2.9.0] - 2026-12-03
+
+> این نسخه در ۳ دسامبر ۲۰۲۶ با تگ `v2.9.0` به‌عنوان Release پایدار منتشر شده است.
 
 ### Added
 
@@ -46,10 +66,11 @@
 - `npm run typecheck`: موفق.
 - `npm test -- --maxWorkers=1`: پس از اصلاح تکمیلی، شش فایل تست و ۴۰ تست موفق.
 - `npm run build`: موفق؛ با هشدار شناخته‌شده Chunk بزرگ و Import دوگانه Mermaid.
-- `npm run electron:build`: ساخت Installer پس از اصلاحات تکمیلی در حال اجراست؛ خروجی نهایی Release باید از Tag نهایی ساخته شود.
-- PR #77 با Merge commit `28694540ac9b57ed31a5be2f1e6359b97e0d5a95` ادغام شد؛ CI روی Node.js 20 و 22، تست‌ها، Build و CodeQL موفق بودند.
-- اصلاح تکمیلی نرمال‌سازی مسیرهای Windows/POSIX در `electron/fileUtils.mjs` و تست آن در `electron/fileUtils.test.mjs` در اعتبارسنجی محلی موفق بوده و در انتظار PR تکمیلی و CI است.
-- تست دستی Windows برای Open with و جریان‌های Save/Save As و ساخت Installer نهایی از Tag هنوز باقی مانده‌اند.
+- Windows NSIS x64 Installer با Electron `44.9.1` ساخته و در GitHub Release `v2.9.0` منتشر شد؛ `latest.yml` و `.blockmap` نیز ضمیمه شدند.
+- PR #77 با Merge commit `28694540ac9b57ed31a5be2f1e6359b97e0d5a95` و اصلاح مسیرهای Windows در commit `1b0bd1a` پیش از Tag نهایی ادغام شدند.
+- CI روی Node.js 20 و 22، lint، typecheck، تست‌ها، Build و CodeQL برای Release موفق گزارش شدند.
+- Release metadata تأیید می‌کند SHA-512 فایل Installer با `latest.yml` تطبیق داده شده است؛ Installer به‌دلیل نبود Code Signing امضا نشده است.
+- تست دستی end-to-end برای Open with و جریان‌های Save/Save As در توضیحات Release گزارش نشده است.
 
 ---
 

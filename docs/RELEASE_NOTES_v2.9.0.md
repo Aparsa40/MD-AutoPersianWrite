@@ -4,6 +4,7 @@
 **Release date:** 2026-12-03  
 **Latest stable release:** v2.9.0  
 **PR #77 merge commit:** 28694540ac9b57ed31a5be2f1e6359b97e0d5a95
+**Windows path follow-up included in tag:** `1b0bd1a`
 
 ## Overview
 
@@ -53,13 +54,14 @@
 - docs/ZZ-Deploy-and-Run.md: دستورات تست، بسته‌بندی و چک‌لیست Release.
 - docs/01-Architecture.md: به‌روزرسانی اشاره به نسخه جاری بدون تغییر ماهیت تاریخی سند Milestone.
 - docs/WORKSPACE_ARCHITECTURE.md: تفکیک معماری فایل‌های بومی Windows از Workspace Provider.
+- `docs/SECURITY_DEPENDENCY_REVIEW_2026-12-10.md`: بررسی امنیت وابستگی‌ها پس از انتشار v2.9.0.
 
 ## Validation and publication record
 
 The published GitHub Release description for v2.9.0 records the following release checks:
 
 - Lint, type checking, 40 automated tests, and production build passed.
-- Windows NSIS x64 installer was packaged for Electron 44.9.1.
+- Windows NSIS x64 installer was packaged for Electron 44.9.1: `MD-AutoPersianWrite-Setup-2.9.0.exe` (132,889,884 bytes).
 - Installer SHA-512 was checked against the published latest.yml metadata.
 - The published installer was **not code-signed** because no signing certificate was configured.
 - Manual end-to-end Windows Explorer/Open with/Save/Save As testing was not recorded in the release description.
@@ -69,3 +71,7 @@ This document previously contained pre-release candidate notes. The published Gi
 ## Code signing policy
 
 The v2.9.0 installer remains unsigned. Future signed releases must follow the repository [Code signing policy](CODE_SIGNING_POLICY.md). The SignPath Foundation application and approval are separate from this already-published release.
+
+## Post-release dependency security work
+
+Dependency remediation started after the v2.9.0 publication is not included in this release. The remaining `glob 7` advisory is intentionally not marked as resolved; any follow-up release must wait for compatible remediation and validation.

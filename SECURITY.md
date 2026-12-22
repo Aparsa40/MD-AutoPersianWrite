@@ -24,7 +24,7 @@ These controls are defense-in-depth. They do not guarantee that the application 
 
 ## Supported Versions
 
-Security fixes are currently provided for the latest `2.x` release line.
+Security fixes are currently provided for the latest `2.x` release line. The latest published stable release as of 2026-12-10 is `2.9.0`; dependency changes on an unmerged development branch are not yet included in the published application.
 
 | Version | Supported |
 | ------- | --------- |
